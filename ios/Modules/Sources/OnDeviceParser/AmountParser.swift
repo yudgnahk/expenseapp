@@ -18,6 +18,7 @@ public enum AmountParser {
 
     /// Same pattern as `amountPattern` in amount.go.
     /// Groups: 1 prefix symbol, 2 number, 3 unit word, 4 digits after "tr", 5 currency suffix.
+    // swiftlint:disable:next line_length
     static let pattern = #"(?:(nz\$|us\$|a\$|s\$|\$|€|£|¥|₫)\s?)?([0-9]+(?:[.,][0-9]+)*)(?:\s?(nghìn|nghin|ngàn|ngan|triệu|trieu|tr|củ|k)([0-9]{1,3})?)?(?:\s?(đồng|dong|vnđ|vnd|usd|nzd|aud|eur|gbp|sgd|thb|jpy|krw|cny|đ|₫))?"#
 
     // NSRegularExpression is documented as safe to use from any thread.

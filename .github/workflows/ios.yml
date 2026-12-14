@@ -11,6 +11,18 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: macos-26
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install swiftlint
+      - name: SwiftLint
+        run: swiftlint lint --quiet
+
   build-and-test:
     # The plan targets iOS 18+ built with the current Xcode. If this runner
     # label is not available yet, use macos-15.
@@ -25,9 +37,7 @@ jobs:
         with:
           xcode-version: latest-stable
       - name: Tools
-        run: brew install xcodegen swiftlint xcbeautify
-      - name: SwiftLint
-        run: swiftlint lint --quiet
+        run: brew install xcodegen xcbeautify
       - name: Pick a simulator
         id: sim
         run: scripts/sim-destination.sh >> "$GITHUB_OUTPUT"
