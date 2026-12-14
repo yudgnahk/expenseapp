@@ -1,0 +1,7 @@
+#include "Base.xcconfig"
+
+// Placeholder until the Cloud Run service has its domain (docs/manual-steps.md).
+API_BASE_URL = https:/$()/api.example.com
+APP_ATTEST_ENVIRONMENT = production
+
+#include? "Local.xcconfig"

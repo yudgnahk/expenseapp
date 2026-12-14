@@ -1,0 +1,23 @@
+[
+  {"input": "cà phê 35k", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "ăn trưa 45k, grab 32k", "ok": true, "items": [
+    {"description": "ăn trưa", "currency": "VND", "minor": 45000},
+    {"description": "grab", "currency": "VND", "minor": 32000}
+  ]},
+  {"input": "35k cà phê sữa", "ok": true, "items": [
+    {"description": "cà phê sữa", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "Tiền nhà 5tr5", "ok": true, "items": [
+    {"description": "Tiền nhà", "currency": "VND", "minor": 5500000}
+  ]},
+  {"input": "taxi 20 nzd; coffee $4.50", "ok": true, "items": [
+    {"description": "taxi", "currency": "NZD", "minor": 2000},
+    {"description": "coffee", "currency": "USD", "minor": 450}
+  ]},
+  {"input": "phở 50", "ok": false},
+  {"input": "hôm qua đi chợ hết bao nhiêu", "ok": false},
+  {"input": "grab 2 lần 32k", "ok": false},
+  {"input": "", "ok": false}
+]

@@ -1,0 +1,30 @@
+name: eval-llm
+
+# Runs the parse eval against the real LLM. Manual only: it costs money.
+# Needs the repository secret ANTHROPIC_API_KEY (docs/manual-steps.md).
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model id
+        default: claude-haiku-5-5
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: go run ./cmd/eval -mode llm -model "${{ inputs.model }}"

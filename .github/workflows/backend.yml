@@ -1,0 +1,65 @@
+name: backend
+
+on:
+  pull_request:
+    paths: ["backend/**", "eval/**", "docs/openapi.yaml", ".github/workflows/backend.yml"]
+  push:
+    branches: [main]
+    paths: ["backend/**", "eval/**", "docs/openapi.yaml", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: go vet
+        run: go vet ./...
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - name: go test
+        run: go test -race ./...
+      - name: Offline eval (rules only, no API key)
+        run: go run ./cmd/eval -mode rules -min-amount-acc 1
+
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Up, down, up
+        env:
+          DB: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+        run: |
+          go run github.com/pressly/goose/v3/cmd/goose@latest -dir backend/db/migrations postgres "$DB" up
+          go run github.com/pressly/goose/v3/cmd/goose@latest -dir backend/db/migrations postgres "$DB" down-to 0
+          go run github.com/pressly/goose/v3/cmd/goose@latest -dir backend/db/migrations postgres "$DB" up
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t expenseapp-backend:ci backend

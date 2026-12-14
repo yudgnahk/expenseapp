@@ -1,0 +1,4 @@
+// Copy to Config/Local.xcconfig (git-ignored) and fill in.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// Optional overrides while testing on a device:
+// API_BASE_URL = http:/$()/192.168.1.20:8080

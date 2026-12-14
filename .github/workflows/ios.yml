@@ -1,0 +1,48 @@
+name: ios
+
+on:
+  pull_request:
+    paths: ["ios/**", "eval/fixtures/**", ".github/workflows/ios.yml"]
+  push:
+    branches: [main]
+    paths: ["ios/**", "eval/fixtures/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    # The plan targets iOS 18+ built with the current Xcode. If this runner
+    # label is not available yet, use macos-15.
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Tools
+        run: brew install xcodegen swiftlint xcbeautify
+      - name: SwiftLint
+        run: swiftlint lint --quiet
+      - name: Pick a simulator
+        id: sim
+        run: scripts/sim-destination.sh >> "$GITHUB_OUTPUT"
+      - name: Test modules (parser fixtures, GRDB, money)
+        working-directory: ios/Modules
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme Modules-Package \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -skipPackagePluginValidation | xcbeautify || exit 1
+      - name: Generate the Xcode project
+        run: xcodegen generate
+      - name: Build the app
+        run: |
+          set -o pipefail
+          xcodebuild build -project ExpenseApp.xcodeproj -scheme ExpenseApp \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            CODE_SIGNING_ALLOWED=NO | xcbeautify

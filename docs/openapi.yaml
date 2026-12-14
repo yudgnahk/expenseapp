@@ -1,0 +1,410 @@
+openapi: 3.1.0
+info:
+  title: ExpenseApp API
+  version: 0.1.0
+  description: |
+    Contract between the iOS app and the Go backend. This file is the source
+    of truth: change it first, in its own task, then the Go handlers
+    (backend/internal/httpapi) and the Swift client (ios/Modules/Sources/APIClient).
+    A Go test fails if a route exists here but not in code, or the other way round.
+
+    All endpoints are under /v1 and return JSON. Errors always look like
+    {"error": {"code": "...", "message": "..."}}. Every endpoint except /healthz,
+    /v1/auth/apple, /v1/auth/refresh, /v1/fx, /v1/categories/defaults and
+    /v1/billing/webhook needs a Bearer access token.
+servers:
+  - url: http://localhost:8080
+    description: Local dev
+  - url: https://api.example.com
+    description: Production (placeholder)
+
+security:
+  - bearer: []
+
+paths:
+  /healthz:
+    get:
+      summary: Liveness check
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+
+  /v1/auth/apple:
+    post:
+      summary: Exchange an Apple identity token for access + refresh tokens
+      description: Server checks the signature with Apple's JWKS, aud = bundle id, and the nonce.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identity_token, nonce, device_id]
+              properties:
+                identity_token: { type: string }
+                nonce: { type: string, description: Raw nonce; the app sent its SHA-256 to Apple }
+                device_id: { type: string, format: uuid }
+                locale: { type: string, example: vi-VN }
+      responses:
+        "200": { $ref: "#/components/responses/Tokens" }
+        "401": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/auth/refresh:
+    post:
+      summary: Rotate a refresh token
+      description: Reusing an old refresh token revokes the whole chain.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Tokens" }
+        "401": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/auth/logout:
+    post:
+      summary: Revoke this device's refresh token
+      responses:
+        "204": { description: Logged out }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/me:
+    get:
+      summary: Current user
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "501": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Update locale or primary currency
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale: { type: string }
+                primary_currency: { type: string, example: VND }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "501": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete the account and all server data (App Store 5.1.1(v))
+      description: Also revokes the Apple token. The app separately asks whether to wipe local data.
+      responses:
+        "204": { description: Deleted }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/attest/challenge:
+    post:
+      summary: Get a one-time challenge for App Attest key registration
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge: { type: string, description: base64 }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/attest/verify:
+    post:
+      summary: Register this device's App Attest key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key_id, attestation, challenge]
+              properties:
+                key_id: { type: string }
+                attestation: { type: string, description: base64 CBOR }
+                challenge: { type: string }
+      responses:
+        "204": { description: Registered }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/parse:
+    post:
+      summary: Turn text or images into suggested transactions
+      description: |
+        Rules run first (free). The LLM is called only when rules are unsure,
+        and that costs one AI credit. From week 3 the request also needs an
+        App Attest assertion in the X-App-Attest header.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ParseRequest" }
+      responses:
+        "200":
+          description: Suggestions for the confirm screen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParseResponse" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+
+  /v1/parse/feedback:
+    post:
+      summary: Send fields the user corrected (only if they opted in)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id, corrections]
+              properties:
+                request_id: { type: string }
+                corrections:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      field: { type: string }
+                      ai_value: { type: string }
+                      user_value: { type: string }
+      responses:
+        "202": { description: Accepted }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/usage:
+    get:
+      summary: AI credits left and current plan
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  plan: { type: string, enum: [free, pro] }
+                  period: { type: string, enum: [day, month] }
+                  used: { type: integer }
+                  limit: { type: integer }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/fx:
+    get:
+      summary: Daily exchange rates
+      security: []
+      parameters:
+        - { name: base, in: query, required: true, schema: { type: string, example: VND } }
+        - { name: date, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: OK (cached by CDN for 1 hour)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  base: { type: string }
+                  date: { type: string, format: date }
+                  rates:
+                    type: object
+                    additionalProperties: { type: string, description: decimal string }
+        "501": { $ref: "#/components/responses/Error" }
+
+  /v1/categories/defaults:
+    get:
+      summary: Default category set
+      security: []
+      parameters:
+        - { name: locale, in: query, schema: { type: string, example: vi } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items: { $ref: "#/components/schemas/DefaultCategory" }
+
+  /v1/billing/webhook:
+    post:
+      summary: RevenueCat webhook
+      description: Authenticated by the Authorization header value set in the RevenueCat dashboard.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Received }
+        "401": { $ref: "#/components/responses/Error" }
+
+  # 1.1, not implemented in 1.0
+  /v1/sync/push:
+    post:
+      summary: (1.1) Push changed records
+      responses:
+        "501": { $ref: "#/components/responses/Error" }
+  /v1/sync/pull:
+    get:
+      summary: (1.1) Pull changes after a cursor
+      responses:
+        "501": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Tokens:
+      description: New token pair
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [access_token, refresh_token, expires_in]
+            properties:
+              access_token: { type: string }
+              refresh_token: { type: string }
+              expires_in: { type: integer, description: seconds }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: not_implemented }
+            message: { type: string }
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: [string, "null"] }
+        locale: { type: string }
+        primary_currency: { type: string }
+        plan: { type: string, enum: [free, pro] }
+
+    CategoryOption:
+      type: object
+      required: [key, name]
+      properties:
+        key: { type: string, example: food }
+        name: { type: string, example: Ăn uống }
+
+    DefaultCategory:
+      type: object
+      properties:
+        system_key: { type: string }
+        kind: { type: string, enum: [expense, income] }
+        name: { type: string }
+        icon: { type: string, description: SF Symbol name }
+        color: { type: string, example: "#F97316" }
+
+    ParseRequest:
+      type: object
+      required: [kind, primary_currency]
+      properties:
+        kind:
+          type: string
+          enum: [text, voice, receipt, screenshot, notification, applepay]
+        text:
+          type: string
+          maxLength: 4000
+          description: Typed text, speech transcript, or on-device OCR text.
+        images:
+          type: array
+          maxItems: 5
+          description: Only when on-device OCR was poor. Downscaled, never stored.
+          items:
+            type: object
+            required: [media_type, data]
+            properties:
+              media_type: { type: string, enum: [image/jpeg, image/png] }
+              data: { type: string, contentEncoding: base64 }
+        locale: { type: string, example: vi-VN }
+        timezone: { type: string, example: Asia/Ho_Chi_Minh }
+        primary_currency: { type: string, example: VND }
+        categories:
+          type: array
+          items: { $ref: "#/components/schemas/CategoryOption" }
+
+    ParseResponse:
+      type: object
+      required: [transactions, source, remaining_quota]
+      properties:
+        transactions:
+          type: array
+          items: { $ref: "#/components/schemas/SuggestedTransaction" }
+        source:
+          type: string
+          description: '"rules", or the provider that answered, e.g. "claude:claude-haiku-5-5"'
+        remaining_quota:
+          type: [integer, "null"]
+
+    SuggestedTransaction:
+      type: object
+      required: [kind, amount_minor, currency, confidence]
+      properties:
+        kind: { type: string, enum: [expense, income, transfer] }
+        amount_minor:
+          type: integer
+          format: int64
+          description: Minor units of currency. VND has 0 decimals, USD 2.
+        currency: { type: string, example: VND }
+        occurred_at:
+          type: [string, "null"]
+          format: date-time
+          description: UTC. null means "now".
+        merchant: { type: string }
+        note: { type: string }
+        category_key: { type: string, description: '"" if unsure' }
+        confidence:
+          type: object
+          properties:
+            amount: { type: number }
+            currency: { type: number }
+            category: { type: number }
+            occurred_at: { type: number }

@@ -1,0 +1,12 @@
+// Settings shared by Debug and Release. No secrets here: this file is committed.
+// Rename the app with scripts/rename-app.sh, which edits these values.
+
+APP_DISPLAY_NAME = ExpenseApp
+APP_BUNDLE_ID = com.example.expenseapp
+APP_GROUP_ID = group.com.example.expenseapp
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Your Apple team id goes in Config/Local.xcconfig (not committed), e.g.
+//   DEVELOPMENT_TEAM = ABCDE12345
+#include? "Local.xcconfig"

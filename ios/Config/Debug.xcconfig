@@ -1,0 +1,8 @@
+#include "Base.xcconfig"
+
+// The local Go server (cd backend && make run). "/$()/" keeps "//" from being read as a comment.
+// On a real iPhone, set API_BASE_URL in Local.xcconfig to your Mac's LAN address.
+API_BASE_URL = http:/$()/localhost:8080
+APP_ATTEST_ENVIRONMENT = development
+
+#include? "Local.xcconfig"

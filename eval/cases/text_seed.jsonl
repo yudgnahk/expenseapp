@@ -1,0 +1,14 @@
+{"id":"vi-001","kind":"text","text":"cà phê 35k","expected":[{"amount_minor":35000,"currency":"VND","category_key":"coffee"}]}
+{"id":"vi-002","kind":"text","text":"ăn trưa 45k, grab 32k","expected":[{"amount_minor":45000,"currency":"VND","category_key":"food"},{"amount_minor":32000,"currency":"VND","category_key":"transport"}]}
+{"id":"vi-003","kind":"text","text":"tiền nhà tháng 12 5tr5","expected":[{"amount_minor":5500000,"currency":"VND","category_key":"housing"}]}
+{"id":"vi-004","kind":"text","text":"đổ xăng 80 nghìn","expected":[{"amount_minor":80000,"currency":"VND","category_key":"transport"}]}
+{"id":"vi-005","kind":"text","text":"mua giày 1tr2","expected":[{"amount_minor":1200000,"currency":"VND","category_key":"shopping"}]}
+{"id":"vi-006","kind":"voice","text":"hôm qua ăn phở hết năm mươi nghìn","expected":[{"amount_minor":50000,"currency":"VND","category_key":"food"}]}
+{"id":"vi-007","kind":"text","text":"phở 50","expected":[{"amount_minor":50000,"currency":"VND","category_key":"food"}]}
+{"id":"vi-008","kind":"text","text":"tiền điện 2 củ","expected":[{"amount_minor":2000000,"currency":"VND","category_key":"bills"}]}
+{"id":"vi-009","kind":"text","text":"đi chợ 250k và mua thuốc 120k","expected":[{"amount_minor":250000,"currency":"VND","category_key":"groceries"},{"amount_minor":120000,"currency":"VND","category_key":"health"}]}
+{"id":"vi-010","kind":"text","text":"nhận lương 25tr","expected":[{"amount_minor":25000000,"currency":"VND","category_key":"salary"}]}
+{"id":"en-001","kind":"text","text":"coffee $4.50","expected":[{"amount_minor":450,"currency":"USD","category_key":"coffee"}]}
+{"id":"en-002","kind":"text","text":"taxi 20 nzd; lunch 18 nzd","expected":[{"amount_minor":2000,"currency":"NZD","category_key":"transport"},{"amount_minor":1800,"currency":"NZD","category_key":"food"}]}
+{"id":"mix-001","kind":"text","text":"grab về nhà 2 lần 32k","expected":[{"amount_minor":32000,"currency":"VND","category_key":"transport"}]}
+{"id":"mix-002","kind":"text","text":"trà sữa 2 ly 90k","expected":[{"amount_minor":90000,"currency":"VND","category_key":"food"}]}

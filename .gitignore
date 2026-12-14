@@ -1,0 +1,27 @@
+# Secrets
+.env
+*.env
+!.env.example
+ios/Config/Local.xcconfig
+
+# Xcode / XcodeGen (generated)
+ios/*.xcodeproj
+ios/App/Info.plist
+ios/App/*.entitlements
+xcuserdata/
+DerivedData/
+*.xcresult
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Go
+backend/bin/
+*.test
+coverage.out
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
