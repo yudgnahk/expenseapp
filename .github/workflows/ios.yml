@@ -47,6 +47,7 @@ jobs:
           set -o pipefail
           xcodebuild test -scheme Modules-Package \
             -destination "id=${{ steps.sim.outputs.id }}" \
+            -resultBundlePath "$RUNNER_TEMP/modules.xcresult" \
             -skipPackagePluginValidation | tee "$RUNNER_TEMP/module-tests.log" | xcbeautify || exit 1
       - name: Spike results
         if: always()
@@ -54,7 +55,11 @@ jobs:
           {
             echo "### Week 1 spike results (simulator)"
             echo '```'
-            grep -h -o 'SPIKE[0-9]: .*' "$RUNNER_TEMP/module-tests.log" | awk '!seen[$0]++' || echo "no SPIKE lines"
+            # Test output printed on the simulator lands in the result bundle's console log.
+            xcrun xcresulttool get log --path "$RUNNER_TEMP/modules.xcresult" --type console \
+              > "$RUNNER_TEMP/console.log" 2>/dev/null || true
+            cat "$RUNNER_TEMP/module-tests.log" "$RUNNER_TEMP/console.log" 2>/dev/null \
+              | grep -h -o 'SPIKE[0-9]: [^"\\]*' | awk '!seen[$0]++' | grep . || echo "no SPIKE lines"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Generate the Xcode project
