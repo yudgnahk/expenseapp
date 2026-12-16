@@ -1,0 +1,36 @@
+{"id": "vi-011", "kind": "text", "text": "bánh mì sáng nay 15k", "expected": [{"amount_minor": 15000, "currency": "VND", "category_key": "food"}]}
+{"id": "vi-012", "kind": "text", "text": "gửi xe 5k", "expected": [{"amount_minor": 5000, "currency": "VND", "category_key": "transport"}]}
+{"id": "vi-013", "kind": "text", "text": "khám răng 300k", "expected": [{"amount_minor": 300000, "currency": "VND", "category_key": "health"}]}
+{"id": "vi-014", "kind": "text", "text": "tiền nước tháng này 180.000đ", "expected": [{"amount_minor": 180000, "currency": "VND", "category_key": "bills"}]}
+{"id": "vi-015", "kind": "text", "text": "học phí tiếng anh 3tr", "expected": [{"amount_minor": 3000000, "currency": "VND", "category_key": "education"}]}
+{"id": "vi-016", "kind": "text", "text": "vé xem phim 2 người 220k", "expected": [{"amount_minor": 220000, "currency": "VND", "category_key": "entertainment"}]}
+{"id": "vi-017", "kind": "text", "text": "mừng cưới bạn 1 triệu", "expected": [{"amount_minor": 1000000, "currency": "VND", "category_key": "gifts"}]}
+{"id": "vi-018", "kind": "text", "text": "gửi mẹ 2tr tiêu tết", "expected": [{"amount_minor": 2000000, "currency": "VND", "category_key": "family"}]}
+{"id": "vi-019", "kind": "text", "text": "siêu thị 1tr350", "expected": [{"amount_minor": 1350000, "currency": "VND", "category_key": "groceries"}]}
+{"id": "vi-020", "kind": "text", "text": "đặt phòng khách sạn đà nẵng 1.850.000đ", "expected": [{"amount_minor": 1850000, "currency": "VND", "category_key": "travel"}]}
+{"id": "vi-021", "kind": "text", "text": "grab food 89k", "expected": [{"amount_minor": 89000, "currency": "VND", "category_key": "food"}]}
+{"id": "vi-022", "kind": "text", "text": "xăng 70k với rửa xe 40k", "expected": [{"amount_minor": 70000, "currency": "VND", "category_key": "transport"}, {"amount_minor": 40000, "currency": "VND", "category_key": "transport"}]}
+{"id": "vi-023", "kind": "text", "text": "bạc xỉu 29", "expected": [{"amount_minor": 29000, "currency": "VND", "category_key": "coffee"}]}
+{"id": "vi-024", "kind": "text", "text": "hôm kia đi taxi ra sân bay 350k", "expected": [{"amount_minor": 350000, "currency": "VND", "category_key": "transport"}]}
+{"id": "vi-025", "kind": "text", "text": "lẩu tối qua 2 củ rưỡi", "expected": [{"amount_minor": 2500000, "currency": "VND", "category_key": "food"}]}
+{"id": "vi-026", "kind": "text", "text": "mua áo khoác 650k", "expected": [{"amount_minor": 650000, "currency": "VND", "category_key": "shopping"}]}
+{"id": "vi-027", "kind": "text", "text": "thuốc cảm 45.000đ", "expected": [{"amount_minor": 45000, "currency": "VND", "category_key": "health"}]}
+{"id": "vi-028", "kind": "text", "text": "tiền mạng internet 220k", "expected": [{"amount_minor": 220000, "currency": "VND", "category_key": "bills"}]}
+{"id": "vi-029", "kind": "text", "text": "sáng cà phê 30k, trưa cơm 40k, tối grab 55k", "expected": [{"amount_minor": 30000, "currency": "VND", "category_key": "coffee"}, {"amount_minor": 40000, "currency": "VND", "category_key": "food"}, {"amount_minor": 55000, "currency": "VND", "category_key": "transport"}]}
+{"id": "vi-030", "kind": "text", "text": "mua quà sinh nhật cho em 500k", "expected": [{"amount_minor": 500000, "currency": "VND", "category_key": "gifts"}]}
+{"id": "vi-031", "kind": "text", "text": "tiền học thêm cho con 1tr5", "expected": [{"amount_minor": 1500000, "currency": "VND", "category_key": "education"}]}
+{"id": "vi-032", "kind": "text", "text": "vé máy bay đi hà nội 1.299.000", "expected": [{"amount_minor": 1299000, "currency": "VND", "category_key": "travel"}]}
+{"id": "vi-033", "kind": "text", "text": "bán đồ cũ được 450k", "expected": [{"amount_minor": 450000, "currency": "VND", "category_key": "other_income", "kind": "income"}]}
+{"id": "vi-034", "kind": "text", "text": "được hoàn tiền 120k", "expected": [{"amount_minor": 120000, "currency": "VND", "category_key": "other_income", "kind": "income"}]}
+{"id": "vi-035", "kind": "voice", "text": "chiều nay đi siêu thị hết một trăm hai mươi lăm nghìn", "expected": [{"amount_minor": 125000, "currency": "VND", "category_key": "groceries"}]}
+{"id": "vi-036", "kind": "voice", "text": "tiền điện tháng mười một hai triệu ba", "expected": [{"amount_minor": 2300000, "currency": "VND", "category_key": "bills"}]}
+{"id": "vi-037", "kind": "voice", "text": "ba mươi lăm nghìn cà phê", "expected": [{"amount_minor": 35000, "currency": "VND", "category_key": "coffee"}]}
+{"id": "vi-038", "kind": "voice", "text": "trả tiền nhà sáu triệu rưỡi", "expected": [{"amount_minor": 6500000, "currency": "VND", "category_key": "housing"}]}
+{"id": "vi-039", "kind": "voice", "text": "nhận lương tháng mười hai hai mươi hai triệu", "expected": [{"amount_minor": 22000000, "currency": "VND", "category_key": "salary", "kind": "income"}]}
+{"id": "vi-040", "kind": "voice", "text": "đổ xăng tám mươi nghìn rồi ăn sáng ba mươi nghìn", "expected": [{"amount_minor": 80000, "currency": "VND", "category_key": "transport"}, {"amount_minor": 30000, "currency": "VND", "category_key": "food"}]}
+{"id": "mix-003", "kind": "text", "text": "ăn tối ở sydney 45 aud", "expected": [{"amount_minor": 4500, "currency": "AUD", "category_key": "food"}]}
+{"id": "mix-004", "kind": "text", "text": "mua đồ duty free 120 usd", "expected": [{"amount_minor": 12000, "currency": "USD", "category_key": "shopping"}]}
+{"id": "mix-005", "kind": "text", "text": "coffee 5.5 nzd và bánh 6 nzd", "expected": [{"amount_minor": 550, "currency": "NZD", "category_key": "coffee"}, {"amount_minor": 600, "currency": "NZD", "category_key": "food"}]}
+{"id": "mix-006", "kind": "text", "text": "€25 taxi về khách sạn", "expected": [{"amount_minor": 2500, "currency": "EUR", "category_key": "transport"}]}
+{"id": "mix-007", "kind": "text", "text": "khách sạn tokyo 12000 yên", "expected": [{"amount_minor": 12000, "currency": "JPY", "category_key": "travel"}]}
+{"id": "mix-008", "kind": "text", "text": "nhận tiền freelance 300 usd", "expected": [{"amount_minor": 30000, "currency": "USD", "category_key": "other_income", "kind": "income"}]}

@@ -33,6 +33,9 @@ public enum QuickTextParser {
             }
             let p = part as NSString
             let r = matches[0].range
+            if halfFollows(p.substring(from: NSMaxRange(r))) {
+                return nil // "2 củ rưỡi" is 2.5 million, not 2
+            }
             let rest = p.substring(to: r.location) + " " + p.substring(from: NSMaxRange(r))
             let desc = rest.split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 .trimmingCharacters(in: CharacterSet(charactersIn: " -:–"))
@@ -40,5 +43,13 @@ public enum QuickTextParser {
             items.append(Item(description: desc, money: matches[0].money))
         }
         return items.isEmpty ? nil : items
+    }
+
+    /// Words that add half a unit to the amount before them ("6 triệu rưỡi").
+    static let halfWords: Set<String> = ["rưỡi", "rưởi", "ruoi"]
+
+    static func halfFollows(_ rest: String) -> Bool {
+        guard let word = rest.split(whereSeparator: \.isWhitespace).first else { return false }
+        return halfWords.contains(word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ",.;:")))
     }
 }

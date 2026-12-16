@@ -8,6 +8,18 @@ on:
       model:
         description: Model id
         default: claude-haiku-5-5
+      effort:
+        description: Effort (low, medium or high)
+        default: low
+      path:
+        description: provider (every case to the model) or service (rules first)
+        default: provider
+      price_in:
+        description: USD per million input tokens, for the cost estimate
+        default: "0.10"
+      price_out:
+        description: USD per million output tokens, for the cost estimate
+        default: "0.50"
 
 permissions:
   contents: read
@@ -15,6 +27,7 @@ permissions:
 jobs:
   eval:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -24,7 +37,30 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+      - name: Check the secret
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the repository secret ANTHROPIC_API_KEY first (docs/manual-steps.md, week 1)."
+            exit 1
+          fi
       - name: Eval
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: go run ./cmd/eval -mode llm -model "${{ inputs.model }}"
+          MODEL: ${{ inputs.model }}
+          EFFORT: ${{ inputs.effort }}
+          EVAL_PATH: ${{ inputs.path }}
+          PRICE_IN: ${{ inputs.price_in }}
+          PRICE_OUT: ${{ inputs.price_out }}
+        run: >-
+          go run ./cmd/eval -mode llm
+          -model "$MODEL" -effort "$EFFORT" -path "$EVAL_PATH"
+          -price-in "$PRICE_IN" -price-out "$PRICE_OUT"
+          -out "$RUNNER_TEMP/eval-report.json" -md "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: ${{ runner.temp }}/eval-report.json
+          if-no-files-found: ignore

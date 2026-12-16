@@ -14,8 +14,8 @@ lint:
 eval:         ## offline rule-parser eval, free
 	go run ./cmd/eval -mode rules -min-amount-acc 1
 
-eval-llm:     ## real model eval, costs money, needs ANTHROPIC_API_KEY
-	go run ./cmd/eval -mode llm
+eval-llm:     ## real model eval, costs money, needs ANTHROPIC_API_KEY or `ant auth login`
+	go run ./cmd/eval -mode llm -out eval-report.json
 
 token:        ## print a dev access token
 	@go run ./cmd/devtoken
