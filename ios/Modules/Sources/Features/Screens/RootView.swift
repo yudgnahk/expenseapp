@@ -4,9 +4,12 @@ import SwiftUI
 public struct RootView: View {
     @Bindable var model: AppModel
     @State private var showingLog = false
+    /// Debug builds pass developer tools (the week 1 spike lab); shown at the end of Settings.
+    let developerMenu: AnyView?
 
-    public init(model: AppModel) {
+    public init(model: AppModel, developerMenu: AnyView? = nil) {
         self.model = model
+        self.developerMenu = developerMenu
     }
 
     private var showingOnboarding: Binding<Bool> {
@@ -21,7 +24,7 @@ public struct RootView: View {
                 .tabItem { Label { Text(l: "tab.history") } icon: { Image(systemName: "list.bullet") } }
             NavigationStack { ReportsView(model: model) }
                 .tabItem { Label { Text(l: "tab.reports") } icon: { Image(systemName: "chart.pie") } }
-            NavigationStack { SettingsView(model: model) }
+            NavigationStack { SettingsView(model: model, developerMenu: developerMenu) }
                 .tabItem { Label { Text(l: "tab.settings") } icon: { Image(systemName: "gearshape") } }
         }
         .sheet(isPresented: $showingLog) {

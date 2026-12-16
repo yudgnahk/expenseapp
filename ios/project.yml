@@ -41,6 +41,9 @@ targets:
         product: APIClient
       - package: Modules
         product: Features
+      # Week 1 spikes: only used behind #if DEBUG. Remove with the Spikes module.
+      - package: Modules
+        product: Spikes
     info:
       path: App/Info.plist
       properties:
@@ -54,6 +57,12 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         APIBaseURL: $(API_BASE_URL)
         AppGroupID: $(APP_GROUP_ID)
+        # Translated in App/Resources/InfoPlist.xcstrings; iOS needs the keys here too.
+        NSCameraUsageDescription: The camera is used to photograph receipts.
+        NSFaceIDUsageDescription: Face ID can lock the app.
+        NSMicrophoneUsageDescription: The microphone is used only while you hold the voice log button.
+        NSPhotoLibraryUsageDescription: Pick a receipt or a payment screenshot to log it.
+        NSSpeechRecognitionUsageDescription: Speech is turned into text on your iPhone so you can log spending by voice.
     entitlements:
       path: App/ExpenseApp.entitlements
       properties:
