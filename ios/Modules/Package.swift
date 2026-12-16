@@ -14,6 +14,8 @@ let package = Package(
         .library(name: "Persistence", targets: ["Persistence"]),
         .library(name: "APIClient", targets: ["APIClient"]),
         .library(name: "Features", targets: ["Features"]),
+        // Week 1 spikes (docs/spikes/week1.md). Debug-only screens; delete after the 1.0 scope is set.
+        .library(name: "Spikes", targets: ["Spikes"]),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift", from: "7.9.0"),
@@ -36,12 +38,14 @@ let package = Package(
             dependencies: ["Core", "OnDeviceParser", "Persistence", "APIClient"],
             resources: [.process("Resources")]
         ),
+        .target(name: "Spikes", dependencies: ["Core", "OnDeviceParser", "Persistence"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "OnDeviceParserTests", dependencies: ["Core", "OnDeviceParser"]),
         .testTarget(
             name: "PersistenceTests",
             dependencies: ["Core", "Persistence", .product(name: "GRDB", package: "GRDB.swift")]
         ),
+        .testTarget(name: "SpikesTests", dependencies: ["Core", "Spikes", "Persistence"]),
     ],
     swiftLanguageModes: [.v6]
 )

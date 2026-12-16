@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Bindable var model: AppModel
+    var developerMenu: AnyView?
     @State private var showingPaywall = false
 
     var body: some View {
@@ -22,6 +23,10 @@ struct SettingsView: View {
             Section {
                 // TODO(week 3): Sign in with Apple, account deletion (REVIEW GATE 4).
                 Text(l: "settings.account").foregroundStyle(.secondary)
+            }
+            if let developerMenu {
+                // Debug builds only; not translated on purpose.
+                Section { developerMenu } header: { Text(verbatim: "Developer") }
             }
         }
         .navigationTitle(Text(l: "settings.title"))

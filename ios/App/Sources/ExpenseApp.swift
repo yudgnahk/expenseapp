@@ -1,11 +1,15 @@
 import APIClient
 import Features
 import Persistence
+#if DEBUG
+import Spikes
+#endif
 import SwiftUI
 
 @main
 struct ExpenseApp: App {
     @State private var model: AppModel
+    private let database: AppDatabase
 
     init() {
         let database: AppDatabase
@@ -15,14 +19,30 @@ struct ExpenseApp: App {
             // A database that can't open is unrecoverable for a local-first app.
             fatalError("Could not open the database: \(error)")
         }
+        self.database = database
         let api = AppConfig.apiBaseURL.map { APIClient(baseURL: $0) }
         _model = State(initialValue: AppModel(store: TransactionStore(database: database), api: api))
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(model: model)
+            RootView(model: model, developerMenu: developerMenu)
         }
+    }
+}
+
+extension ExpenseApp {
+    private var developerMenu: AnyView? {
+        #if DEBUG
+        guard let dir = try? AppDatabase.sharedDirectory(appGroupID: AppConfig.appGroupID) else { return nil }
+        return AnyView(NavigationLink {
+            SpikeLabView(database: database, sharedDirectory: dir)
+        } label: {
+            Text(verbatim: "Week 1 spikes")
+        })
+        #else
+        return nil
+        #endif
     }
 }
 

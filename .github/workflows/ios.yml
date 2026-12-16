@@ -41,13 +41,22 @@ jobs:
       - name: Pick a simulator
         id: sim
         run: scripts/sim-destination.sh >> "$GITHUB_OUTPUT"
-      - name: Test modules (parser fixtures, GRDB, money)
+      - name: Test modules (parser fixtures, GRDB, money, week 1 spikes)
         working-directory: ios/Modules
         run: |
           set -o pipefail
           xcodebuild test -scheme Modules-Package \
             -destination "id=${{ steps.sim.outputs.id }}" \
-            -skipPackagePluginValidation | xcbeautify || exit 1
+            -skipPackagePluginValidation | tee "$RUNNER_TEMP/module-tests.log" | xcbeautify || exit 1
+      - name: Spike results
+        if: always()
+        run: |
+          {
+            echo "### Week 1 spike results (simulator)"
+            echo '```'
+            grep -h -o 'SPIKE[0-9]: .*' "$RUNNER_TEMP/module-tests.log" | awk '!seen[$0]++' || echo "no SPIKE lines"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Generate the Xcode project
         run: xcodegen generate
       - name: Build the app
