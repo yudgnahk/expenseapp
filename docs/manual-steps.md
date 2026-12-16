@@ -14,8 +14,14 @@ Tick them off as you go.
 
 ## Week 1 (eval and spikes)
 
-- [ ] Anthropic Console: create an API key for this project with a monthly spend limit.
-      Add it as the GitHub secret `ANTHROPIC_API_KEY` (for the manual `eval-llm` workflow) and nowhere else.
+- [ ] Anthropic Console: create an API key for this project with a monthly spend limit (a few dollars is plenty for the eval).
+      Add it as the GitHub secret `ANTHROPIC_API_KEY` and nowhere else: never in a file, commit, issue or chat.
+      On GitHub: repository Settings > Secrets and variables > Actions > New repository secret,
+      name `ANTHROPIC_API_KEY`, paste the key there. Forks and pull requests from forks can't read it.
+- [ ] Run the LLM eval: Actions > eval-llm > Run workflow (defaults: `claude-haiku-5-5`, effort `low`).
+      The run's summary page shows accuracy against the targets, tokens per call, estimated cost and the cases it got wrong;
+      the full report is attached as the `eval-report` artifact. One run of 50 cases costs well under one US cent.
+      To run it on the Mac instead: `cd backend && ant auth login` (or export `ANTHROPIC_API_KEY` in that terminal only), then `make eval-llm`.
 - [ ] Give the agent made-up examples of your bank notifications and receipts for `eval/cases` (no real numbers or names).
 - [ ] Confirm the LLM choice after the eval.
 

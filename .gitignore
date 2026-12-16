@@ -20,6 +20,7 @@ DerivedData/
 backend/bin/
 *.test
 coverage.out
+backend/eval-report.json
 
 # OS / editors
 .DS_Store

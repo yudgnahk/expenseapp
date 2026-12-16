@@ -19,5 +19,7 @@
   {"input": "phở 50", "ok": false},
   {"input": "hôm qua đi chợ hết bao nhiêu", "ok": false},
   {"input": "grab 2 lần 32k", "ok": false},
+  {"input": "lẩu 2 củ rưỡi", "ok": false},
+  {"input": "tiền nhà 6 triệu rưỡi", "ok": false},
   {"input": "", "ok": false}
 ]
