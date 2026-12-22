@@ -99,7 +99,8 @@ jobs:
             echo "--- Info.plist"
             plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleVersion|CFBundleShortVersionString|AppGroupID|APIBaseURL|MinimumOSVersion' || true
             echo "--- entitlements in the placeholder signature"
-            codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -p - 2>/dev/null || echo "none"
+            ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
+            if [ -n "$ents" ]; then printf '%s\n' "$ents"; else echo "none"; fi
             echo "--- Shortcuts actions (App Intents metadata)"
             (grep -rhoa 'Spike: [A-Za-z ]*' "$APP/Metadata.appintents" || echo "none found") | sort -u
             echo "--- spikes screen linked in"
@@ -110,8 +111,10 @@ jobs:
           file -b "$APP/ExpenseApp" | grep -q 'arm64'
           grep -rqa 'Spike: Log Bank Notification' "$APP/Metadata.appintents"
           grep -rqa 'Spike: Log Apple Pay' "$APP/Metadata.appintents"
-          nm "$APP/ExpenseApp" | grep -q 'SpikeLabView'
-          if codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -q 'application-groups\|applesignin\|appattest'; then
+          # Count, not grep -q: an early exit breaks nm's pipe and fails the step.
+          test "$(nm "$APP/ExpenseApp" | grep -c 'SpikeLabView' || true)" -gt 0
+          ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
+          if printf '%s' "$ents" | grep -E 'application-groups|applesignin|appattest' >/dev/null; then
             echo "unexpected entitlements"; exit 1
           fi
 
