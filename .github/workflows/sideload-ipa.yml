@@ -1,0 +1,126 @@
+name: sideload-ipa
+
+# Builds the Debug app for a real iPhone and uploads it as an .ipa that the owner
+# signs and installs with Sideloadly and a free Apple ID (docs/spikes/cai-bang-sideloadly.md).
+# Nothing here signs for distribution and nothing needs a secret.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner. Apple silicon runners often wait a long time; the Intel one is usually free."
+        type: choice
+        options: [macos-15-intel, macos-26, macos-15]
+        default: macos-15-intel
+  push:
+    # Runs on these branches too, because workflow_dispatch only shows up once the
+    # file is on main.
+    branches: ["sideload/**"]
+    paths: ["ios/**", ".github/workflows/sideload-ipa.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sideload-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          # The spikes use iOS 26 APIs, so Xcode 26 or newer.
+          xcode-version: "26"
+      - name: Tools
+        run: brew install xcodegen xcbeautify
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      # Debug keeps the week 1 spikes screen and the "Spike: ..." Shortcuts actions.
+      # A free Apple ID can't sign Sign in with Apple, App Attest or (reliably) App
+      # Groups, so the build carries no entitlements: CODE_SIGN_ENTITLEMENTS is
+      # cleared and Xcode does not sign. APP_GROUP_ID and API_BASE_URL are cleared
+      # too, so the app keeps its database in its own folder and works on-device only.
+      - name: Build for iPhone (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ExpenseApp.xcodeproj -scheme ExpenseApp -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" ENABLE_DEBUG_DYLIB=NO \
+            APP_GROUP_ID="" API_BASE_URL="" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            | xcbeautify
+
+      - name: Package the .ipa
+        id: ipa
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphoneos/ExpenseApp.app"
+          test -d "$app"
+          # Placeholder ad-hoc signature with no entitlements, nested code first, so
+          # signing tools find a code signature slot to replace. Sideloadly re-signs
+          # everything with the owner's free certificate.
+          find "$app" -depth \( -name '*.appex' -o -name '*.framework' -o -name '*.dylib' \) \
+            -exec codesign --force --sign - --timestamp=none {} \;
+          codesign --force --sign - --timestamp=none "$app"
+          out="$RUNNER_TEMP/out"
+          mkdir -p "$out/Payload"
+          cp -R "$app" "$out/Payload/"
+          (cd "$out" && zip -qry ExpenseApp-sideload.ipa Payload)
+          echo "path=$out/ExpenseApp-sideload.ipa" >> "$GITHUB_OUTPUT"
+          echo "app=$out/Payload/ExpenseApp.app" >> "$GITHUB_OUTPUT"
+
+      - name: Check what is inside
+        env:
+          APP: ${{ steps.ipa.outputs.app }}
+          IPA: ${{ steps.ipa.outputs.path }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### ExpenseApp-sideload.ipa"
+            echo '```'
+            echo "size: $(du -h "$IPA" | cut -f1)"
+            echo "--- Mach-O files (app, frameworks, extensions)"
+            find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+              if file -b "$f" | grep -q 'Mach-O'; then
+                echo "${f#"$APP"/}: $(file -b "$f")"
+              fi
+            done
+            echo "--- app extensions"
+            ls "$APP/PlugIns" 2>/dev/null || echo "none"
+            echo "--- Info.plist"
+            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleVersion|CFBundleShortVersionString|AppGroupID|APIBaseURL|MinimumOSVersion' || true
+            echo "--- entitlements in the placeholder signature"
+            ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
+            if [ -n "$ents" ]; then printf '%s\n' "$ents"; else echo "none"; fi
+            echo "--- Shortcuts actions (App Intents metadata)"
+            (grep -rhoa 'Spike: [A-Za-z ]*' "$APP/Metadata.appintents" || echo "none found") | sort -u
+            echo "--- spikes screen linked in"
+            echo "SpikeLabView symbols: $(nm "$APP/ExpenseApp" | grep -c 'SpikeLabView' || true)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Fail if the parts the spikes need are missing.
+          file -b "$APP/ExpenseApp" | grep -q 'arm64'
+          grep -rqa 'Spike: Log Bank Notification' "$APP/Metadata.appintents"
+          grep -rqa 'Spike: Log Apple Pay' "$APP/Metadata.appintents"
+          # Count, not grep -q: an early exit breaks nm's pipe and fails the step.
+          test "$(nm "$APP/ExpenseApp" | grep -c 'SpikeLabView' || true)" -gt 0
+          ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
+          if printf '%s' "$ents" | grep -E 'application-groups|applesignin|appattest' >/dev/null; then
+            echo "unexpected entitlements"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExpenseApp-sideload-ipa
+          path: ${{ steps.ipa.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14

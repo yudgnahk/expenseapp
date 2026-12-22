@@ -10,6 +10,8 @@ Spike log lưu nguyên văn thông báo trên máy, nên luôn xem lại trướ
 
 1. Cần: Mac có Xcode bản mới, iPhone chạy iOS 27, tài khoản Apple Developer **trả phí**
    (tài khoản miễn phí không ký được App Group, spike 1, 2 và 6 cần App Group).
+   **Chưa có tài khoản trả phí, hoặc Mac không có Xcode:** cài bản build sẵn bằng Sideloadly theo
+   [cai-bang-sideloadly.md](cai-bang-sideloadly.md), rồi bỏ qua phần 0 này.
 2. Trên Mac: `brew install xcodegen swiftlint`, rồi trong repo:
    ```sh
    git fetch origin && git checkout week1/ios-spikes
