@@ -48,11 +48,19 @@ extension ExpenseApp {
 
 /// Values from Info.plist, which come from Config/*.xcconfig. No secrets here.
 enum AppConfig {
+    /// Nil when the build sets no App Group, as the sideload build does: the database then lives
+    /// in the app's own Application Support folder.
     static var appGroupID: String? {
-        Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String
+        nonEmpty(Bundle.main.object(forInfoDictionaryKey: "AppGroupID"))
     }
 
+    /// Nil when the build sets no server, as the sideload build does: the app then works on-device only.
     static var apiBaseURL: URL? {
-        (Bundle.main.object(forInfoDictionaryKey: "APIBaseURL") as? String).flatMap(URL.init(string:))
+        nonEmpty(Bundle.main.object(forInfoDictionaryKey: "APIBaseURL")).flatMap(URL.init(string:))
+    }
+
+    private static func nonEmpty(_ value: Any?) -> String? {
+        guard let text = value as? String, !text.isEmpty else { return nil }
+        return text
     }
 }
