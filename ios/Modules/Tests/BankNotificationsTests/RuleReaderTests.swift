@@ -34,6 +34,17 @@ import Testing
         #expect(t.occurredAt == NotificationCase.receivedAt.addingTimeInterval(-10 * 60))
     }
 
+    @Test(arguments: ["02:50 PM", "2:50 CH", "14:50"]) func readsAfternoonTimes(_ time: String) {
+        let n = IncomingNotification(body: "Thẻ *5678 chi tiêu 20.000 VND lúc \(time) 02/01/2027", receivedAt: NotificationCase.receivedAt)
+        guard case .transaction(let t) = reader.read(n).reading else { Issue.record("not a transaction"); return }
+        #expect(t.occurredAt == NotificationCase.receivedAt.addingTimeInterval(-10 * 60))
+    }
+
+    @Test func suggestsTheAmountAndNotTheAccount() {
+        #expect(reader.amount(in: "TK 0011223344: 500.000 VND")?.minor == 500_000)
+        #expect(reader.amount(in: "THB 120.00") == Money(minor: 12_000, currency: Currency(code: "THB") ?? .vnd))
+    }
+
     @Test func fallsBackToTheArrivalTime() {
         let old = IncomingNotification(body: "Thẻ *5678 chi tiêu 20.000 VND lúc 14:50 02/01/2020", receivedAt: NotificationCase.receivedAt)
         guard case .transaction(let t) = reader.read(old).reading else { Issue.record("not a transaction"); return }
