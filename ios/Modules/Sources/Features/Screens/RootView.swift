@@ -4,6 +4,7 @@ import SwiftUI
 public struct RootView: View {
     @Bindable var model: AppModel
     @State private var showingLog = false
+    @Environment(\.scenePhase) private var scenePhase
     /// Debug builds pass developer tools (the week 1 spike lab); shown at the end of Settings.
     let developerMenu: AnyView?
 
@@ -36,6 +37,9 @@ public struct RootView: View {
         }
         #endif
         .task { await model.start() }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { Task { await model.refreshAutoLog() } }
+        }
     }
 }
 

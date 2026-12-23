@@ -1,4 +1,5 @@
 import APIClient
+import AutoLog
 import Features
 import Persistence
 #if DEBUG
@@ -21,7 +22,9 @@ struct ExpenseApp: App {
         }
         self.database = database
         let api = AppConfig.apiBaseURL.map { APIClient(baseURL: $0) }
-        _model = State(initialValue: AppModel(store: TransactionStore(database: database), api: api))
+        _model = State(initialValue: AppModel(
+            store: TransactionStore(database: database), api: api, autoLogger: AutoLogger(database: database),
+            shortcutLinks: AppConfig.shortcutLinks))
     }
 
     var body: some Scene {
@@ -57,6 +60,16 @@ enum AppConfig {
     /// Nil when the build sets no server, as the sideload build does: the app then works on-device only.
     static var apiBaseURL: URL? {
         nonEmpty(Bundle.main.object(forInfoDictionaryKey: "APIBaseURL")).flatMap(URL.init(string:))
+    }
+
+    /// Set in Config/Base.xcconfig. Only real iCloud shortcut links count; anything else hides the button.
+    static var shortcutLinks: ShortcutLinks {
+        func link(_ key: String) -> URL? {
+            nonEmpty(Bundle.main.object(forInfoDictionaryKey: key)).flatMap(URL.init(string:)).flatMap {
+                $0.scheme == "https" && $0.host() == "www.icloud.com" && $0.path().hasPrefix("/shortcuts/") ? $0 : nil
+            }
+        }
+        return ShortcutLinks(notifications: link("NotificationShortcutURL"), applePay: link("ApplePayShortcutURL"))
     }
 
     private static func nonEmpty(_ value: Any?) -> String? {

@@ -1,6 +1,7 @@
 import BankNotifications
 import Core
 import Foundation
+import OnDeviceParser
 import Persistence
 import Testing
 @testable import AutoLog
@@ -153,6 +154,14 @@ private func charge(_ amount: String, at shop: String, card: String = "5678") ->
 }
 
 @Suite struct InboxTests {
+    /// The review form fills in the amount it found, formatted for the phone's region, and reads it back.
+    @Test(arguments: ["vi_VN", "en_US", "en_NZ"]) func aFormattedAmountReadsBack(_ locale: String) {
+        for money in [Money(minor: 1_250_000, currency: .vnd), Money(minor: 125_050, currency: .usd)] {
+            let text = money.formatted(locale: Locale(identifier: locale))
+            #expect(AmountParser.findAll(in: text, defaultCurrency: money.currency).first?.money == money, "\(text)")
+        }
+    }
+
     @Test func aOneTimeCodeIsNeverStored() async throws {
         let phone = try Phone()
         #expect(try await phone.notify("482913 la ma OTP cho giao dich 500,000 VND tai SAN A", app: bank) == nil)

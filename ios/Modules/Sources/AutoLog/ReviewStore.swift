@@ -44,6 +44,17 @@ public struct ReviewStore: Sendable {
         }
     }
 
+    /// When the last notification arrived, so the setup screen can show that the shortcut works.
+    public func lastReceived() async throws -> Date? {
+        try await database.writer.read { db in
+            try InboxRecord.order(Column("received_at").desc).fetchOne(db)?.receivedAt
+        }
+    }
+
+    public func transaction(_ id: UUID) async throws -> TransactionRecord? {
+        try await database.writer.read { db in try Self.transaction(id, db) }
+    }
+
     /// Other reports joined to this transaction.
     public func merged(into id: UUID) async throws -> [TransactionRecord] {
         try await database.writer.read { db in

@@ -7,6 +7,11 @@ APP_GROUP_ID = group.com.example.expenseapp
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 
+// iCloud links of the ready-made shortcuts, made on an iPhone (docs/huong-dan-tu-dong-ghi.md).
+// Write "https:/$()/www.icloud.com/shortcuts/...". While empty, the app shows the manual steps.
+NOTIFICATION_SHORTCUT_URL =
+APPLE_PAY_SHORTCUT_URL =
+
 // Your Apple team id goes in Config/Local.xcconfig (not committed), e.g.
 //   DEVELOPMENT_TEAM = ABCDE12345
 #include? "Local.xcconfig"

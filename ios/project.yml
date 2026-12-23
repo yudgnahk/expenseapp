@@ -38,6 +38,10 @@ targets:
       - package: Modules
         product: Persistence
       - package: Modules
+        product: BankNotifications
+      - package: Modules
+        product: AutoLog
+      - package: Modules
         product: APIClient
       - package: Modules
         product: Features
@@ -57,6 +61,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         APIBaseURL: $(API_BASE_URL)
         AppGroupID: $(APP_GROUP_ID)
+        NotificationShortcutURL: $(NOTIFICATION_SHORTCUT_URL)
+        ApplePayShortcutURL: $(APPLE_PAY_SHORTCUT_URL)
         # Translated in App/Resources/InfoPlist.xcstrings; iOS needs the keys here too.
         NSCameraUsageDescription: The camera is used to photograph receipts.
         NSFaceIDUsageDescription: Face ID can lock the app.

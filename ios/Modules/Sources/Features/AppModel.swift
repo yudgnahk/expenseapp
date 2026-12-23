@@ -1,4 +1,5 @@
 import APIClient
+import AutoLog
 import Core
 import Foundation
 import Observation
@@ -17,14 +18,24 @@ public final class AppModel {
     /// Suggestions waiting for the user to confirm, shown in ConfirmView.
     public var pendingSuggestions: [TransactionRecord] = []
     public var lastError: String?
+    /// Card statements still to pay, the nearest due date first.
+    public internal(set) var openStatements: [OpenStatement] = []
+    /// Notifications the app could not read.
+    public internal(set) var unclearNotifications: [InboxRecord] = []
 
+    /// Nil in previews: no auto-logging and no reminders.
+    @ObservationIgnored let autoLogger: AutoLogger?
+    @ObservationIgnored let shortcutLinks: ShortcutLinks
+    @ObservationIgnored var autoLogObservations: [Task<Void, Never>] = []
     @ObservationIgnored let store: TransactionStore
     @ObservationIgnored let api: APIClient?
     @ObservationIgnored private var observation: Task<Void, Never>?
 
-    public init(store: TransactionStore, api: APIClient?) {
+    public init(store: TransactionStore, api: APIClient?, autoLogger: AutoLogger? = nil, shortcutLinks: ShortcutLinks = ShortcutLinks()) {
         self.store = store
         self.api = api
+        self.autoLogger = autoLogger
+        self.shortcutLinks = shortcutLinks
     }
 
     /// Starts live updates of the recent list. Call once from the root view's `.task`.
@@ -45,6 +56,7 @@ public final class AppModel {
                 self?.lastError = error.localizedDescription
             }
         }
+        observeAutoLog()
     }
 
     private func apply(recent list: [TransactionRecord]) async {

@@ -46,14 +46,17 @@ let package = Package(
         // SwiftUI screens.
         .target(
             name: "Features",
-            dependencies: ["Core", "OnDeviceParser", "Persistence", "APIClient"],
+            dependencies: ["APIClient", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence"],
             resources: [.process("Resources")]
         ),
         .target(name: "Spikes", dependencies: ["Core", "OnDeviceParser", "Persistence"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "OnDeviceParserTests", dependencies: ["Core", "OnDeviceParser"]),
         .testTarget(name: "BankNotificationsTests", dependencies: ["BankNotifications", "Core"]),
-        .testTarget(name: "AutoLogTests", dependencies: ["AutoLog", "BankNotifications", "Core", "Persistence"]),
+        .testTarget(
+            name: "AutoLogTests",
+            dependencies: ["AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence"]
+        ),
         .testTarget(
             name: "PersistenceTests",
             dependencies: ["Core", "Persistence", .product(name: "GRDB", package: "GRDB.swift")]
