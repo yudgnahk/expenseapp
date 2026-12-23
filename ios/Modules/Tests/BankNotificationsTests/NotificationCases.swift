@@ -1,0 +1,127 @@
+import Foundation
+@testable import BankNotifications
+
+/// One notification and what the rules should make of it.
+///
+/// Every digit, amount, date and shop here is made up. `confirmed` marks a layout seen in a real
+/// notification; all the others are only our guess at how a bank may word it, so they prove the
+/// rules and not that bank's support.
+struct NotificationCase: Sendable, CustomStringConvertible {
+    let name: String
+    var title = ""
+    let body: String
+    var app = ""
+    var confirmed = false
+    /// Written by `summary(of:)`.
+    let expected: String
+    var description: String { name }
+
+    /// All cases arrive on 2 January 2027 at 15:00 in Vietnam.
+    static let zone = TimeZone(identifier: "Asia/Ho_Chi_Minh") ?? .gmt
+    static let receivedAt = CalendarDay(year: 2027, month: 1, day: 2)?.date(hour: 15, in: zone) ?? .distantPast
+
+    var notification: IncomingNotification {
+        IncomingNotification(title: title, body: body, app: app, receivedAt: Self.receivedAt)
+    }
+}
+
+/// "statement 1234 12000000 min 600000 due 2027-01-20", with " ?" at the end when a review is needed.
+func summary(of result: NotificationReadResult) -> String {
+    let text: String
+    switch result.reading {
+    case .statement(let s):
+        text = "statement \(s.last4 ?? "-") \(s.balance.minor) min \(s.minimum.map { "\($0.minor)" } ?? "-") due \(s.dueDate)"
+    case .transaction(let t):
+        text = "\(t.direction.rawValue) \(t.money.minor) \(t.money.currency) \(t.last4 ?? "-") \(t.merchant ?? "-")"
+    case .cardPayment(let p):
+        text = "repaid \(p.last4 ?? "-") \(p.money.minor)"
+    case .ignored(let reason):
+        text = "ignored \(reason.rawValue)"
+    case .unclear:
+        text = "unclear"
+    }
+    return text + (result.needsReview ? " ?" : "")
+}
+
+let statementCases: [NotificationCase] = [
+    .init(name: "HSBC, English", title: "Credit card statement summary",
+          body: "Statement date 28-12-2026 of your HSBC credit card X1234\nStatement balance: VND12,000,000\n"
+            + "Min payment: VND600,000\nDue date: 20-01-2027", app: "HSBC Vietnam", confirmed: true,
+          expected: "statement 1234 12000000 min 600000 due 2027-01-20"),
+    .init(name: "HSBC on one line",
+          body: "Statement date 28-12-2026 of your HSBC credit card X1234 Statement balance: VND12,000,000 "
+            + "Min payment: VND600,000 Due date: 20-01-2027", confirmed: true,
+          expected: "statement 1234 12000000 min 600000 due 2027-01-20"),
+    .init(name: "HSBC, nothing owed",
+          body: "Statement date 28-12-2026 of your HSBC credit card X1234 Statement balance: VND0 Min payment: VND0 Due date: 20-01-2027",
+          confirmed: true, expected: "statement 1234 0 min 0 due 2027-01-20"),
+    .init(name: "Vietnamese with marks",
+          body: "Sao kê thẻ tín dụng *5678 kỳ 12/2026. Dư nợ sao kê: 8.500.000 VND. Thanh toán tối thiểu: 425.000 VND. Hạn thanh toán: 15/01/2027.",
+          expected: "statement 5678 8500000 min 425000 due 2027-01-15 ?"),
+    .init(name: "Vietnamese without marks, no year",
+          body: "The TD x5678: ngay sao ke 26/12, du no 8,500,000VND, toi thieu 425,000VND, den han 15/01",
+          expected: "statement 5678 8500000 min 425000 due 2027-01-15 ?"),
+    .init(name: "Minimum named before the balance",
+          body: "Sao ke the tin dung ****5678. So tien thanh toan toi thieu 425,000 VND, tong du no 8,500,000 VND. Han thanh toan 15/01/2027",
+          expected: "statement 5678 8500000 min 425000 due 2027-01-15 ?"),
+    .init(name: "Month by name, US dollars",
+          body: "Your credit card ending 9012 statement: total amount due USD 1,250.40, minimum payment USD 35.00, payment due date 18 Jan 2027",
+          expected: "statement 9012 125040 min 3500 due 2027-01-18 ?"),
+    .init(name: "Statement without a due date", body: "Sao kê thẻ tín dụng 5678: dư nợ 8.500.000 VND", expected: "unclear"),
+    .init(name: "Minimum above the balance is a misread",
+          body: "Sao ke the tin dung x5678. Du no: 400,000 VND. Toi thieu: 8,500,000 VND. Han thanh toan: 15/01/2027", expected: "unclear"),
+    .init(name: "Statement ready, no numbers", body: "Your credit card statement is ready. Open the app to view it.",
+          expected: "ignored notice"),
+]
+
+let movementCases: [NotificationCase] = [
+    .init(name: "Signed debit with a balance after it",
+          body: "SD TK 0011223344 -45,000VND luc 02-01-2027 14:58:10. SD 2,345,000VND. Ref MBVCB.123456.CA PHE",
+          expected: "spent 45000 VND - -"),
+    .init(name: "Signed credit", body: "TK xxx7788 | GD: +5,000,000VND 02/01/27 14:55 | SD: 7,345,000VND | ND: LUONG THANG 12",
+          expected: "received 5000000 VND 7788 -"),
+    .init(name: "Card purchase in Vietnamese", body: "Thẻ tín dụng *5678 vừa chi tiêu 189.000 VND tại QUAN PHO SO 8 lúc 14:50 02/01/2027. Hạn mức còn lại 41.000.000 VND",
+          expected: "spent 189000 VND 5678 QUAN PHO SO 8"),
+    .init(name: "Card purchase in English", body: "You spent VND 189,000 at PHO SO 8 on 02 Jan 2027 with your card ending 5678.",
+          expected: "spent 189000 VND 5678 PHO SO 8"),
+    .init(name: "Shopping app charging a card", body: "Đã trừ VND 97.000 vào thẻ 5678 cho đơn hàng của bạn.", app: "Grab",
+          expected: "spent 97000 VND 5678 -"),
+    .init(name: "Never share your OTP, after a real purchase",
+          body: "The 5678 thanh toan 189,000VND tai PHO SO 8 luc 14:50 02/01/2027. Khong chia se OTP cho bat ky ai. Hotline 18001234",
+          expected: "spent 189000 VND 5678 PHO SO 8"),
+    .init(name: "Refund", body: "Refund of VND 189,000 credited to your card ending 5678", expected: "received 189000 VND 5678 -"),
+    .init(name: "Repayment, Vietnamese", body: "Quý khách đã thanh toán thẻ tín dụng *5678 số tiền 8.500.000 VND. Cảm ơn quý khách.",
+          expected: "repaid 5678 8500000"),
+    .init(name: "Repayment, English", body: "Payment received: VND 8,500,000 for your credit card X5678. Thank you.",
+          expected: "repaid 5678 8500000"),
+    .init(name: "Paying a shop by credit card is spending",
+          body: "Thanh toán thẻ tín dụng *5678 tại SIEU THI A số tiền 320.000 VND", expected: "spent 320000 VND 5678 SIEU THI A"),
+    .init(name: "Foreign purchase shows two amounts", body: "You spent USD 12.50 (VND 330,000) at APP STORE with card 5678",
+          expected: "spent 1250 USD 5678 APP STORE ?"),
+    .init(name: "Balance change with a sign", body: "Số dư thay đổi: -45.000 VND lúc 14:50 02/01/2027", expected: "spent 45000 VND - -"),
+    .init(name: "Money received from a friend", body: "Bạn đã nhận được 100.000đ từ BAN A", app: "MoMo", expected: "received 100000 VND - -"),
+    .init(name: "Shop whose name looks like an ad", body: "Thẻ *5678 chi tiêu 52.000 VND tại WIN MART lúc 14:50", expected: "spent 52000 VND 5678 WIN MART"),
+    .init(name: "Amount with no verb and no sign", body: "TK 0011223344: 500.000 VND", expected: "unclear"),
+]
+
+let ignoredCases: [NotificationCase] = [
+    .init(name: "OTP", body: "Ma OTP cua ban la 482913. Khong chia se ma nay voi bat ky ai.", expected: "ignored oneTimeCode"),
+    .init(name: "OTP naming an amount and a shop", body: "482913 là mã OTP cho giao dịch 500.000 VND tại SAN A bằng thẻ *5678",
+          expected: "ignored oneTimeCode"),
+    .init(name: "OTP after the amount", body: "GD 500,000VND tai SAN A. Ma xac thuc: 482913", expected: "ignored oneTimeCode"),
+    .init(name: "English code", body: "Your verification code is 482 913. Do not share this code.", expected: "ignored oneTimeCode"),
+    .init(name: "Ad with an amount", title: "Ưu đãi cuối năm", body: "Hoàn tiền đến 500.000đ khi chi tiêu từ 2.000.000đ. Đăng ký ngay!",
+          expected: "ignored promotion"),
+    .init(name: "Voucher", body: "Tặng bạn voucher 50K, mua sắm liền tay", expected: "ignored promotion"),
+    .init(name: "English ad", body: "Get up to VND 1,000,000 cashback this weekend. Apply now", expected: "ignored promotion"),
+    .init(name: "Maintenance", body: "Hệ thống bảo trì từ 23:00 ngày 05/01 đến 02:00 ngày 06/01", expected: "ignored notice"),
+    .init(name: "New sign-in", body: "Tài khoản vừa đăng nhập trên thiết bị mới lúc 14:50", expected: "ignored notice"),
+    .init(name: "Sign-in notice that names an account, no money", body: "TK 0011223344 vừa đăng nhập trên thiết bị mới", expected: "ignored notice"),
+    .init(name: "Bill to pay", body: "Vui lòng thanh toán hoá đơn điện 512.000đ trước ngày 15/01", expected: "ignored notice"),
+    .init(name: "Card reminder without a statement goes to the user",
+          body: "Thẻ tín dụng *5678 sắp đến hạn 15/01, vui lòng thanh toán 8.500.000 VND", expected: "unclear"),
+    .init(name: "Balance only", body: "Số dư khả dụng: 2.345.000 VND", expected: "ignored notice"),
+    .init(name: "Declined payment", body: "Giao dịch 189.000 VND tại PHO SO 8 không thành công do không đủ số dư", expected: "ignored failedPayment"),
+    .init(name: "No money at all", body: "Chúc mừng năm mới!", expected: "ignored notice"),
+    .init(name: "Ad that names the user's card goes to the user", body: "Thẻ *5678: ưu đãi trả góp cho đơn 3.000.000đ", expected: "unclear"),
+]

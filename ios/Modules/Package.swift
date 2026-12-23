@@ -11,6 +11,7 @@ let package = Package(
     products: [
         .library(name: "Core", targets: ["Core"]),
         .library(name: "OnDeviceParser", targets: ["OnDeviceParser"]),
+        .library(name: "BankNotifications", targets: ["BankNotifications"]),
         .library(name: "Persistence", targets: ["Persistence"]),
         .library(name: "APIClient", targets: ["APIClient"]),
         .library(name: "Features", targets: ["Features"]),
@@ -25,6 +26,8 @@ let package = Package(
         .target(name: "Core"),
         // Rule parser for "cà phê 35k". Mirrors backend/internal/parse.
         .target(name: "OnDeviceParser", dependencies: ["Core"]),
+        // Turns bank notifications into statements, transactions and repayments, on device.
+        .target(name: "BankNotifications", dependencies: ["Core", "OnDeviceParser"]),
         // GRDB database: records, migrations, stores. Schema is the source of truth.
         .target(
             name: "Persistence",
@@ -41,6 +44,7 @@ let package = Package(
         .target(name: "Spikes", dependencies: ["Core", "OnDeviceParser", "Persistence"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "OnDeviceParserTests", dependencies: ["Core", "OnDeviceParser"]),
+        .testTarget(name: "BankNotificationsTests", dependencies: ["BankNotifications", "Core"]),
         .testTarget(
             name: "PersistenceTests",
             dependencies: ["Core", "Persistence", .product(name: "GRDB", package: "GRDB.swift")]
