@@ -38,10 +38,21 @@ public struct ReviewStore: Sendable {
                 row.reason = "byUser"
             } else {
                 row.reason = nil
-                try AutoLogger.save(NotificationReadResult(reading), for: &row, db)
+                try AutoLogger.save(NotificationReadResult(reading), for: &row, byUser: true, db)
             }
             try row.update(db)
         }
+    }
+
+    /// When the last notification arrived, so the setup screen can show that the shortcut works.
+    public func lastReceived() async throws -> Date? {
+        try await database.writer.read { db in
+            try InboxRecord.order(Column("received_at").desc).fetchOne(db)?.receivedAt
+        }
+    }
+
+    public func transaction(_ id: UUID) async throws -> TransactionRecord? {
+        try await database.writer.read { db in try Self.transaction(id, db) }
     }
 
     /// Other reports joined to this transaction.

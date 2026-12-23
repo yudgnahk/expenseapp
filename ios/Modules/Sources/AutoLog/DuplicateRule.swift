@@ -15,7 +15,8 @@ enum DuplicateRule {
         case possible(of: UUID)
     }
 
-    /// `known`: rows with the same kind, amount and currency inside `window`, each with the rows already merged into it.
+    /// `known`: rows with the same kind, amount and currency that happened or arrived inside `window`,
+    /// each with the rows already merged into it.
     static func verdict(for new: TransactionRecord, known: [[TransactionRecord]]) -> Verdict {
         var possible: UUID?
         let nearestFirst = known.filter { !$0.isEmpty }.sorted {
@@ -24,7 +25,13 @@ enum DuplicateRule {
         for group in nearestFirst {
             // This bank or Apple Pay has already reported that purchase, so this is another one.
             if group.contains(where: { channel($0) == channel(new) }) { continue }
-            if group.allSatisfy({ isSamePurchase($0, new) }) { return .merge(into: group[0].id) }
+            let isSame = group.allSatisfy { isSamePurchase($0, new) }
+            // Only the arrival times are close: the bank's clock may be in another zone, or it is another purchase.
+            guard abs(group[0].occurredAt.timeIntervalSince(new.occurredAt)) <= window else {
+                if isSame { possible = possible ?? group[0].id }
+                continue
+            }
+            if isSame { return .merge(into: group[0].id) }
             possible = possible ?? group[0].id
         }
         return possible.map { .possible(of: $0) } ?? .separate
