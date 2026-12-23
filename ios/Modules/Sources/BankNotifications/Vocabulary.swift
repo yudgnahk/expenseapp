@@ -9,7 +9,7 @@ enum Vocabulary {
     static let minimumLabel = #"\b(?:min(?:imum)?\.?(?: (?:payment|amount|due|amt|repayment))*"#
         + #"|(?:so tien |du no )?(?:thanh toan |tra )?toi thieu)\b"#
     static let dueLabel = #"\b(?:(?:payment )?due (?:date|by|on)|pay(?:ment)? by|(?:ngay |han )?den han(?: thanh toan)?"#
-        + #"|han (?:cuoi )?(?:thanh toan|tra(?: no)?)|(?:thanh toan )?truoc(?: ngay)?)\b"#
+        + #"|han (?:cuoi )?(?:thanh toan|tra(?: no)?)|(?:thanh toan )?truoc(?: ngay)?|han(?=[ :]{1,2}[0-9]))\b"#
     static let statementDateLabel = #"\b(?:statement date|ngay (?:chot |lap )?sao ke|sao ke ngay)\b"#
 
     // MARK: Money in and out
@@ -17,10 +17,11 @@ enum Vocabulary {
     /// Words that say money has left or arrived.
     static let spent = #"\b(?:chi tieu|(?:da|bi|vua) tru|tru (?:tien|phi)|rut tien|ghi no"#
         + #"|(?:ban|quy khach) (?:da |vua )?chuyen|(?:thanh toan|giao dich|chuyen (?:khoan|tien)) thanh cong"#
+        + #"|(?:da|vua) thanh toan|thanh toan (?:[^.\n]|\.(?=[0-9])){1,40} thanh cong"#
         + #"|spent|purchased?|paid|charged|debited|withdraw(?:al|n)?|you (?:have |just )?(?:sent|transferred)"#
         + #"|payment (?:was |is )?(?:successful|completed?))\b"#
     static let received = #"\b(?:ghi co|(?<!nguoi )nhan (?:duoc|tien|chuyen khoan)|(?:da|vua) nhan|cong tien|(?:da )?(?:duoc )?hoan tien"#
-        + #"|tien vao|refund(?:ed)?|credited|received|cashback)\b"#
+        + #"|tien vao|da vao (?:tk|tai khoan)|refund(?:ed)?|credited|received|cashback)\b"#
     /// Words for a payment that do not say which way the money went, or that it moved at all.
     static let generic = #"\b(?:thanh toan|giao dich|gd|mua|chuyen (?:khoan|tien)|tru|payment|transaction|transfer(?:red)?)\b"#
     static let toUser = #"\b(?:cho ban|to you|(?:den|vao) (?:tk|tai khoan)(?: cua)?(?: ban| quy khach)?)\b"#
@@ -29,6 +30,7 @@ enum Vocabulary {
     static let completed = #"\b(?:thanh cong|(?:da|vua) (?:thanh toan|tru|chi|nhan|chuyen|hoan)|you (?:have |just )?(?:spent|paid|received|sent)|successful(?:ly)?)\b"#
     static let creditCard = #"\b(?:the (?:tin dung|td)|credit card|du no)\b"#
     static let cardPayment = #"\b(?:(?:thanh toan|tra)(?: no)?(?: du no| sao ke)?(?: cho)? (?:the|du no|sao ke)"#
+        + #"|thanh toan [0-9][0-9.,]*\s?(?:vnd|dong|d|₫)? cho the (?:tin dung|td)"#
         + #"|(?:da )?nhan (?:duoc )?(?:khoan |tien )?thanh toan|payment (?:was |has been )?(?:received|credited|posted)"#
         + #"|received (?:your |a )?payment|(?:card )?repayment|card payment (?:was |has been )?received|thank you for your payment)\b"#
     static let failed = #"\b(?:khong thanh cong|that bai|(?:bi )?tu choi|khong du so du|declined|failed|unsuccessful|rejected)\b"#
@@ -65,7 +67,7 @@ enum Vocabulary {
     static let accountNumber = #"\b(?:tk|stk|tai khoan|account|acct|a/c)\b[ :.]{0,3}[0-9x*]{4,}"#
 
     static let plainVietnamese = #"\b(?:luc|tai|so du|sd|gd|giao dich|cua|ngay|da|thanh toan)\b"#
-    static let merchant = #"\b(?:tai|at)\s+(?!khoan\b|[0-9])(.{2,60}?)(?=\s+(?:vao|luc|ngay|on|bang|qua|with|using|so tien|for|via)\b|\s*[.;,(\n]|\s+[0-9]{1,2}[:/\-]|$)"#
+    static let merchant = #"\b(?:tai|at)\s+(?!khoan\b|[0-9])(.{2,60}?)(?=\s+(?:vao|luc|ngay|on|bang|qua|with|using|so tien|for|via)\b|\s*[.;,(\n]|\s+[0-9]{1,2}[:/\-]|\s+[+\-−][0-9]|$)"#
     static let note = #"\b(?:nd|noi dung|content|description|desc)\s?:\s*(.{2,80}?)(?=[.;\n]|$)"#
     static let time = #"(?<![0-9:])([01]?[0-9]|2[0-3]):([0-5][0-9])(?::[0-5][0-9])?(?:\s?(am|pm|sa|ch)\b)?(?![0-9])"#
 }
