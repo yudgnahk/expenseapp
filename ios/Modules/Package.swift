@@ -37,7 +37,9 @@ let package = Package(
         // Logs from notifications and Apple Pay: inbox, duplicate merging, card statements, reminders.
         .target(
             name: "AutoLog",
-            dependencies: ["BankNotifications", "Core", "Persistence", .product(name: "GRDB", package: "GRDB.swift")]
+            dependencies: [
+                "BankNotifications", "Core", "OnDeviceParser", "Persistence", .product(name: "GRDB", package: "GRDB.swift"),
+            ]
         ),
         // HTTP client for docs/openapi.yaml.
         .target(name: "APIClient", dependencies: ["Core"]),

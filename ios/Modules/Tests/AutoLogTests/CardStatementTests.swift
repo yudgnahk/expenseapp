@@ -10,7 +10,8 @@ import Testing
     static let app = "HSBC Vietnam"
 
     static func statement(_ balance: String = "12,000,000", card: String = "X1234", due: String = "20-01-2027") -> String {
-        "Statement date 28-12-2026 of your HSBC credit card \(card) Statement balance: VND\(balance) Min payment: VND600,000 Due date: \(due)"
+        "Statement date 28-12-2026 of your HSBC credit card \(card) "
+            + "Statement balance: VND\(balance) Min payment: VND600,000 Due date: \(due)"
     }
 
     static func paid(_ amount: String, card: String = "X1234") -> String { "Payment received: VND \(amount) for your credit card \(card)." }

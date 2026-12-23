@@ -85,8 +85,8 @@ public struct ReviewStore: Sendable {
             if let next = main?.mergedIntoId { main = try Self.transaction(next, db) }
             if isSame, let main, main.deletedAt == nil, main.id != extra.id {
                 // One level only: reports merged into this row move along with it.
-                try db.execute(sql: "UPDATE transactions SET merged_into_id = ?, version = version + 1, updated_at = ? WHERE merged_into_id = ?",
-                               arguments: [main.id.databaseText, now, id.databaseText])
+                let moveAlong = "UPDATE transactions SET merged_into_id = ?, version = version + 1, updated_at = ? WHERE merged_into_id = ?"
+                try db.execute(sql: moveAlong, arguments: [main.id.databaseText, now, id.databaseText])
                 try AutoLogger.merge(&extra, into: main, db)
             }
             extra.possibleDuplicateOfId = nil
