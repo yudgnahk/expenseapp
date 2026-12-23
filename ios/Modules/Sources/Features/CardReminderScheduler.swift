@@ -21,11 +21,32 @@ public enum CardReminderScheduler {
 
     /// Replaces every card reminder with the current plan, so a paid statement stops reminding.
     public static func refresh(database: AppDatabase, now: Date = Date(), timeZone: TimeZone = .current) async throws {
+        try await queue.run { try await replaceAll(database: database, now: now, timeZone: timeZone) }
+    }
+
+    private static let queue = InOrder()
+
+    /// The app and an intent may refresh at once; one after the other, the last one sees the newest statements.
+    private actor InOrder {
+        private var last: Task<Void, any Error>?
+
+        func run(_ work: @escaping @Sendable () async throws -> Void) async throws {
+            let previous = last
+            let task = Task { _ = await previous?.result; try await work() }
+            last = task
+            try await task.value
+        }
+    }
+
+    private static func replaceAll(database: AppDatabase, now: Date, timeZone: TimeZone) async throws {
         let open = try await CardStore(database: database).open(now: now, timeZone: timeZone)
         let center = UNUserNotificationCenter.current()
 
-        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(ReminderPlan.idPrefix) }
-        center.removePendingNotificationRequests(withIdentifiers: pending)
+        let planned = Array(ReminderPlan.reminders(for: open, now: now, timeZone: timeZone).prefix(limit))
+        let stale = await center.pendingNotificationRequests().map(\.identifier).filter { id in
+            id.hasPrefix(ReminderPlan.idPrefix) && !planned.contains { $0.id == id }
+        }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
 
         let stillOpen = open.map { ReminderPlan.idPrefix + $0.id.databaseText }
         let settled = await center.deliveredNotifications().map(\.request.identifier).filter { id in
@@ -36,7 +57,8 @@ public enum CardReminderScheduler {
         guard await isAllowed() else { return }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        for reminder in ReminderPlan.reminders(for: open, now: now, timeZone: timeZone).prefix(limit) {
+        // Adding with an id that is already waiting replaces it, so there is no moment without a reminder.
+        for reminder in planned {
             let when = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireAt)
             let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
             try await center.add(UNNotificationRequest(identifier: reminder.id, content: content(for: reminder), trigger: trigger))

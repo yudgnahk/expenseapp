@@ -57,10 +57,11 @@ extension InboxRecord {
 
     var reasonKey: LocalizedStringKey? {
         switch reason {
-        case IgnoreReason.promotion.rawValue: "inbox.reason.promotion"
-        case IgnoreReason.notice.rawValue: "inbox.reason.notice"
-        case IgnoreReason.failedPayment.rawValue: "inbox.reason.failedPayment"
+        case NotificationReading.IgnoreReason.promotion.rawValue: "inbox.reason.promotion"
+        case NotificationReading.IgnoreReason.notice.rawValue: "inbox.reason.notice"
+        case NotificationReading.IgnoreReason.failedPayment.rawValue: "inbox.reason.failedPayment"
         case "repeated": "inbox.reason.repeated"
+        case "cardPayment": "inbox.reason.cardPayment"
         case "byUser": "inbox.reason.byUser"
         default: nil
         }
@@ -72,6 +73,8 @@ struct ResolveNotificationView: View {
     private enum Kind: String, CaseIterable, Identifiable {
         case spent, received, statement, payment
         var id: String { rawValue }
+        // Built as a String first: a key literal with an interpolation would look up "resolve.kind.%@".
+        var label: LocalizedStringKey { LocalizedStringKey("resolve.kind." + rawValue) }
     }
 
     @Bindable var model: AppModel
@@ -90,7 +93,7 @@ struct ResolveNotificationView: View {
                 Section { Text(row.fullText).textSelection(.enabled) } header: { Text(row.app) }
                 Section {
                     Picker(selection: $kind) {
-                        ForEach(Kind.allCases) { Text(l: LocalizedStringKey("resolve.kind.\($0.rawValue)")).tag($0) }
+                        ForEach(Kind.allCases) { Text(l: $0.label).tag($0) }
                     } label: { Text(l: "resolve.kind") }
                     TextField(text: $amount) { Text(l: "resolve.amount") }
                     if kind == .spent {
@@ -116,7 +119,10 @@ struct ResolveNotificationView: View {
                     Button { if let reading { save(reading) } } label: { Text(l: "common.save") }.disabled(reading == nil)
                 }
             }
-            .onAppear { amount = amounts(in: row.fullText).first?.formatted() ?? "" }
+            .onAppear {
+                // Not the text's first number, which is often an account or a date.
+                amount = RuleReader(defaultCurrency: model.primaryCurrency).amount(in: row.fullText)?.formatted() ?? ""
+            }
         }
     }
 

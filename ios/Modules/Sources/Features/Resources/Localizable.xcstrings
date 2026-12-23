@@ -460,6 +460,23 @@
         }
       }
     },
+    "cards.justPaid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ marked as paid"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã đánh dấu trả xong %@"
+          }
+        }
+      }
+    },
     "cards.left": {
       "extractionState": "manual",
       "localizations": {
@@ -919,6 +936,23 @@
         }
       }
     },
+    "common.undo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn tác"
+          }
+        }
+      }
+    },
     "confirm.title": {
       "extractionState": "manual",
       "localizations": {
@@ -1051,6 +1085,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bạn đã bỏ qua"
+          }
+        }
+      }
+    },
+    "inbox.reason.cardPayment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card repayment, no open statement"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả nợ thẻ, chưa có sao kê nào chờ trả"
           }
         }
       }

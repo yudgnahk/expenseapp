@@ -5,6 +5,7 @@ import SwiftUI
 /// Card statements still to pay, from notifications.
 struct CardsView: View {
     @Bindable var model: AppModel
+    @State private var justPaid: OpenStatement?
 
     var body: some View {
         List(model.openStatements) { item in
@@ -15,7 +16,7 @@ struct CardsView: View {
                     Button { Task { await model.confirm(item) } } label: { Text(l: "review.correct") }
                         .buttonStyle(.bordered)
                 }
-                Button { Task { await model.setPaid(true, item) } } label: { Text(l: "cards.markPaid") }
+                Button { Task { await model.setPaid(true, item); justPaid = item } } label: { Text(l: "cards.markPaid") }
                     .buttonStyle(.bordered)
             }
             .swipeActions {
@@ -24,6 +25,17 @@ struct CardsView: View {
         }
         .overlay {
             if model.openStatements.isEmpty { ContentUnavailableView { Text(l: "cards.empty") } }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let item = justPaid {
+                HStack {
+                    Text(String(format: L("cards.justPaid"), item.displayName))
+                    Spacer()
+                    Button { Task { await model.setPaid(false, item); justPaid = nil } } label: { Text(l: "common.undo") }
+                }
+                .padding()
+                .background(.regularMaterial)
+            }
         }
         .navigationTitle(Text(l: "cards.title"))
     }
