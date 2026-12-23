@@ -111,6 +111,8 @@ jobs:
           file -b "$APP/ExpenseApp" | grep -q 'arm64'
           grep -rqa 'Spike: Log Bank Notification' "$APP/Metadata.appintents"
           grep -rqa 'Spike: Log Apple Pay' "$APP/Metadata.appintents"
+          grep -rqa 'LogNotificationIntent' "$APP/Metadata.appintents"
+          grep -rqa 'LogApplePayIntent' "$APP/Metadata.appintents"
           # Count, not grep -q: an early exit breaks nm's pipe and fails the step.
           test "$(nm "$APP/ExpenseApp" | grep -c 'SpikeLabView' || true)" -gt 0
           ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
