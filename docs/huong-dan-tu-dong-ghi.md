@@ -27,6 +27,24 @@ Máy khác, ví dụ iPhone 13 Pro, chạy đủ mọi tính năng bằng bộ q
 4. Bấm chạy, rồi mở app: màn Tổng quan phải hiện thẻ ••1234 với 1.500.000 ₫.
 5. Đổi Nội dung thành `Thẻ *5678 chi tiêu 45.000 VND tại PHO SO 8` và chạy lại: phải có một khoản chi 45.000 ₫.
 
+### Thử cả tự động hoá bằng một thông báo giả
+
+Dùng app **Lời nhắc** (Reminders) của iPhone thay cho app ngân hàng:
+
+1. Làm phần 2 bên dưới, nhưng ở bước chọn app thì chọn **Lời nhắc**.
+2. Trong app Lời nhắc, tạo một lời nhắc có tiêu đề `Thẻ *5678 chi tiêu 46.000 VND tại PHO SO 8`, hẹn giờ sau 2 phút, rồi khoá máy.
+3. Khi thông báo hiện, mở app: phải có khoản chi 46.000 ₫. **Cài đặt > Tự ghi từ thông báo** hiện giờ nhận gần nhất.
+4. Tạo lời nhắc thứ hai với câu `Ma OTP cua ban la 482913`: app không được lưu gì.
+5. Xong thì đổi app trong tự động hoá từ Lời nhắc sang app ngân hàng, và xoá các khoản thử.
+
+Nếu không chọn được Lời nhắc, chọn một app nhắn tin và nhờ người khác gửi đúng câu đó.
+
+### Khi cài đè lên bản cũ
+
+Bản này cùng Bundle ID với bản thử tuần 1. Ký bằng cùng Apple ID và cùng Bundle ID thì iPhone ghi đè
+bản cũ và giữ dữ liệu trong app; đừng xoá app trước, vì xoá là mất dữ liệu. Hai hành động "Spike: ..."
+vẫn còn, nhưng chúng chỉ ghi vào màn thử: muốn tự ghi chi tiêu thì đổi sang hành động **Ghi thông báo**.
+
 ## 2. Bật tự động cho thông báo thật
 
 Mở **Cài đặt > Tự ghi từ thông báo** trong app và bấm nút. Khi chưa có link phím tắt làm sẵn, nút mở
@@ -68,4 +86,6 @@ Khi đưa vào repo thì đổi hết số thẻ, số tiền, ngày; repo này 
 - Toàn bộ các bước trên iPhone thật, gồm chạy khi máy khoá và khi app đã tắt.
 - Biến Notification có đưa đủ tiêu đề, nội dung và tên app vào hành động của app không.
 - Đọc bằng Apple Intelligence (cần iPhone 15 Pro trở lên).
+- Trình kích hoạt Notification có nhận thông báo của app Lời nhắc không.
+- Tự động hoá đã tạo có còn chạy sau khi cài đè hoặc ký lại không.
 - Link iCloud còn giữ tự động hoá và hành động của app sau khi người khác thêm.
