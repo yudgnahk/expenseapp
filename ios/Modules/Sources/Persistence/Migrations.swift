@@ -99,6 +99,78 @@ extension AppDatabase {
             try DefaultCategories.seed(db)
         }
 
+        // Notifications and Apple Pay log by themselves; see the AutoLog module.
+        migrator.registerMigration("v2-auto-log") { db in
+            try db.alter(table: "transactions") { t in
+                // Logged by itself but not certain: the user should look.
+                t.add(column: "needs_review", .boolean).notNull().defaults(to: false)
+                // The app whose notification this came from.
+                t.add(column: "source_app", .text)
+                t.add(column: "card_last4", .text)
+                // Set when this row is a second report of the same purchase. Such a row is kept so
+                // the user can undo the merge, and is left out of every list and total.
+                t.add(column: "merged_into_id", .text).references("transactions", onDelete: .setNull)
+                // Which fields the merge copied to the other row, comma separated, for undo.
+                t.add(column: "merge_filled", .text)
+                t.add(column: "possible_duplicate_of_id", .text).references("transactions", onDelete: .setNull)
+            }
+            try db.create(index: "transactions_on_merged_into_id", on: "transactions", columns: ["merged_into_id"])
+
+            func syncColumns(_ t: TableDefinition) {
+                t.column("created_at", .datetime).notNull()
+                t.column("updated_at", .datetime).notNull()
+                t.column("deleted_at", .datetime)
+                t.column("version", .integer).notNull().defaults(to: 1)
+            }
+
+            try db.create(table: "card_statements") { t in
+                t.primaryKey("id", .text)
+                t.column("payment_method_id", .text).references("payment_methods", onDelete: .setNull)
+                t.column("source_app", .text)
+                t.column("card_last4", .text)
+                t.column("balance_minor", .integer).notNull()
+                t.column("minimum_minor", .integer)
+                t.column("currency", .text).notNull()
+                // Days without a time or zone, yyyy-MM-dd.
+                t.column("statement_day", .text)
+                t.column("due_day", .text).notNull()
+                // Set when repayments cover the balance, or when the user says it is paid.
+                t.column("paid_at", .datetime)
+                t.column("needs_review", .boolean).notNull().defaults(to: false)
+                syncColumns(t)
+                t.check(sql: "balance_minor >= 0")
+            }
+            try db.create(index: "card_statements_on_due_day", on: "card_statements", columns: ["due_day"])
+
+            try db.create(table: "card_repayments") { t in
+                t.primaryKey("id", .text)
+                t.column("statement_id", .text).notNull().indexed()
+                    .references("card_statements", onDelete: .cascade)
+                t.column("amount_minor", .integer).notNull()
+                t.column("source_app", .text)
+                t.column("paid_at", .datetime).notNull()
+                syncColumns(t)
+                t.check(sql: "amount_minor > 0")
+            }
+
+            // Notification text, on this phone only: never synced, deleted after 30 days.
+            // Notifications with a one-time code are never written here.
+            try db.create(table: "notification_inbox") { t in
+                t.primaryKey("id", .text)
+                t.column("app", .text).notNull()
+                t.column("title", .text).notNull()
+                t.column("subtitle", .text).notNull()
+                t.column("body", .text).notNull()
+                t.column("received_at", .datetime).notNull().indexed()
+                // pending, unclear, ignored, done
+                t.column("state", .text).notNull()
+                // Why it was ignored: promotion, notice, failedPayment, repeated, byUser.
+                t.column("reason", .text)
+                t.column("transaction_id", .text).references("transactions", onDelete: .setNull)
+                t.column("statement_id", .text).references("card_statements", onDelete: .setNull)
+            }
+        }
+
         return migrator
     }
 }

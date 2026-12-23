@@ -57,7 +57,7 @@ public struct TransactionStore: Sendable {
             let rows = try Row.fetchAll(db, sql: """
                 SELECT currency, SUM(amount_minor) AS total
                 FROM transactions
-                WHERE kind = 'expense' AND deleted_at IS NULL
+                WHERE kind = 'expense' AND deleted_at IS NULL AND merged_into_id IS NULL
                   AND occurred_at >= ? AND occurred_at < ?
                 GROUP BY currency
                 """, arguments: [start, end])
@@ -76,7 +76,7 @@ public struct TransactionStore: Sendable {
 
     static func recentRequest(limit: Int) -> QueryInterfaceRequest<TransactionRecord> {
         TransactionRecord
-            .filter(Column("deleted_at") == nil)
+            .filter(Column("deleted_at") == nil && Column("merged_into_id") == nil)
             .order(Column("occurred_at").desc)
             .limit(limit)
     }

@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "Core", targets: ["Core"]),
         .library(name: "OnDeviceParser", targets: ["OnDeviceParser"]),
         .library(name: "BankNotifications", targets: ["BankNotifications"]),
+        .library(name: "AutoLog", targets: ["AutoLog"]),
         .library(name: "Persistence", targets: ["Persistence"]),
         .library(name: "APIClient", targets: ["APIClient"]),
         .library(name: "Features", targets: ["Features"]),
@@ -33,6 +34,11 @@ let package = Package(
             name: "Persistence",
             dependencies: ["Core", .product(name: "GRDB", package: "GRDB.swift")]
         ),
+        // Logs from notifications and Apple Pay: inbox, duplicate merging, card statements, reminders.
+        .target(
+            name: "AutoLog",
+            dependencies: ["BankNotifications", "Core", "Persistence", .product(name: "GRDB", package: "GRDB.swift")]
+        ),
         // HTTP client for docs/openapi.yaml.
         .target(name: "APIClient", dependencies: ["Core"]),
         // SwiftUI screens.
@@ -45,6 +51,7 @@ let package = Package(
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "OnDeviceParserTests", dependencies: ["Core", "OnDeviceParser"]),
         .testTarget(name: "BankNotificationsTests", dependencies: ["BankNotifications", "Core"]),
+        .testTarget(name: "AutoLogTests", dependencies: ["AutoLog", "BankNotifications", "Core", "Persistence"]),
         .testTarget(
             name: "PersistenceTests",
             dependencies: ["Core", "Persistence", .product(name: "GRDB", package: "GRDB.swift")]
