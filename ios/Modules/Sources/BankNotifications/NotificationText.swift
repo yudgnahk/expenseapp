@@ -113,11 +113,13 @@ struct NotificationText {
         }
     }
 
-    /// " - 500.000" is a dash between two parts of a sentence, "-500.000" and ": - 500.000" are signs.
+    /// " - 500.000" is a dash between two parts of a sentence. "-500.000", and "- 500.000" on its own line or after
+    /// ":" or "TK 123(VND)", are signs.
     private static func sign(_ written: String?, after before: String) -> Character? {
         guard let written, let mark = written.first else { return nil }
         let isSpaced = written.count > 1
-        if isSpaced, mark != "+", !before.trimmingCharacters(in: .whitespaces).hasSuffix(":") { return nil }
+        let last = before.trimmingCharacters(in: .whitespaces).last
+        if isSpaced, mark != "+", let last, !":)|\n".contains(last) { return nil }
         return mark == "+" ? "+" : "-"
     }
 
