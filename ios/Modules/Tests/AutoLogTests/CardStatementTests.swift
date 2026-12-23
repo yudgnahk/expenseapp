@@ -99,6 +99,42 @@ import Testing
         #expect(try await phone.openStatements().count == 2)
     }
 
+    @Test func theSameBankReportingTheSameAmountTwiceAsksTheUser() async throws {
+        let phone = try Phone()
+        try await phone.notify(Self.statement(), app: Self.app)
+        try await phone.notify(Self.paid("6,000,000"), app: Self.app)
+        let row = try #require(try await phone.notify(Self.paid("6,000,000") + " Posted.", app: Self.app, after: 3600))
+        #expect(row.state == .unclear)
+        #expect(try await phone.openStatements().first?.remaining?.minor == 6_000_000)
+        // The user says it was a second repayment.
+        try await phone.review.resolve(row.id, as: .cardPayment(CardPayment(last4: "1234", money: Money(minor: 6_000_000, currency: .vnd))))
+        #expect(try await phone.openStatements().isEmpty)
+        #expect(try await phone.review.unclear().isEmpty)
+    }
+
+    @Test func aRepaymentForACardWithNoStatementAsksWhileAnotherIsOpen() async throws {
+        let phone = try Phone()
+        try await phone.notify(Self.statement(), app: Self.app)
+        let row = try await phone.notify(Self.paid("6,000,000", card: "X9012"), app: "Vietcombank")
+        #expect(row?.state == .unclear)
+        #expect(try await phone.openStatements().first?.remaining?.minor == 12_000_000)
+    }
+
+    @Test func aRepaymentWithNothingOpenIsKeptInTheList() async throws {
+        let phone = try Phone()
+        try await phone.notify(Self.paid("6,000,000"), app: Self.app)
+        #expect(try await phone.review.ignored().first?.reason == "cardPayment")
+        #expect(try await phone.transactions().isEmpty)
+    }
+
+    @Test func aRepaymentDoesNotGoToALongForgottenStatement() async throws {
+        let phone = try Phone()
+        try await phone.notify(Self.statement("5,000,000", due: "20-10-2026"), app: Self.app, after: -90 * 86_400)
+        try await phone.notify(Self.statement(), app: Self.app)
+        try await phone.notify(Self.paid("12,000,000"), app: Self.app, after: 60)
+        #expect(try await phone.openStatements().isEmpty)
+    }
+
     @Test func theUserCanMarkItPaidAndTakeItBack() async throws {
         let phone = try Phone()
         try await phone.notify(Self.statement(), app: Self.app)

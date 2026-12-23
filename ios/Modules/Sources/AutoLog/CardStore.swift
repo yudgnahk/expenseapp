@@ -23,9 +23,8 @@ public struct CardStore: Sendable {
     }
 
     static func fetchOpen(_ db: Database, now: Date, timeZone: TimeZone) throws -> [OpenStatement] {
-        let oldest = CalendarDay(now.addingTimeInterval(-60 * 86_400), in: timeZone).description
-        return try CardStatementRecord
-            .filter(Column("deleted_at") == nil && Column("paid_at") == nil && Column("due_day") >= oldest)
+        try CardStatementRecord
+            .filter(Column("deleted_at") == nil && Column("paid_at") == nil && Column("due_day") >= oldestDue(now, timeZone))
             .order(Column("due_day")).fetchAll(db)
             .map { s in
                 let name = try s.paymentMethodId.flatMap { id in
@@ -33,6 +32,10 @@ public struct CardStore: Sendable {
                 }
                 return OpenStatement(statement: s, repaidMinor: try repaid(s.id, db), cardName: name)
             }
+    }
+
+    private static func oldestDue(_ now: Date, _ timeZone: TimeZone) -> String {
+        CalendarDay(now.addingTimeInterval(-60 * 86_400), in: timeZone).description
     }
 
     private static func repaid(_ id: UUID, _ db: Database) throws -> Int64 {
@@ -104,33 +107,35 @@ public struct CardStore: Sendable {
     enum RepayResult: Equatable {
         case applied(UUID)
         case noOpenStatement
-        /// More than one card could be meant.
-        case whichCard
+        /// More than one card could be meant, or it may be one repayment told twice.
+        case ask
     }
 
-    static func repay(_ p: CardPayment, app: String, at date: Date, _ db: Database) throws -> RepayResult {
+    static func repay(_ p: CardPayment, app: String, at date: Date, byUser: Bool = false, _ db: Database) throws -> RepayResult {
         let open = try CardStatementRecord
             .filter(Column("deleted_at") == nil && Column("currency") == p.money.currency.code)
+            .filter(Column("due_day") >= oldestDue(date, .current))
             .filter(Column("paid_at") == nil || Column("paid_at") >= date.addingTimeInterval(-sameRepaymentWindow))
             .order(Column("due_day")).fetchAll(db)
         var matching = open.filter { isSameCard($0, last4: p.last4, app: app) }
         // The paying bank often leaves the card out. With one statement open there is nothing to mix up.
         if matching.isEmpty, p.last4 == nil, open.count == 1 { matching = open }
         guard let statement = matching.first(where: { $0.paidAt == nil }) ?? matching.first else {
-            return open.contains { $0.paidAt == nil } && p.last4 == nil ? .whichCard : .noOpenStatement
+            return open.contains { $0.paidAt == nil } && !byUser ? .ask : .noOpenStatement
         }
-        if Set(matching.map(\.cardLast4)).count > 1 { return .whichCard }
+        if Set(matching.map(\.cardLast4)).count > 1 { return .ask }
 
         let ids = matching.map(\.id.databaseText)
-        let alreadyReported = try CardRepaymentRecord
+        let sameAmount = try CardRepaymentRecord
             .filter(ids.contains(Column("statement_id")) && Column("deleted_at") == nil && Column("amount_minor") == p.money.minor
-                && Column("source_app") != app && Column("paid_at") >= date.addingTimeInterval(-sameRepaymentWindow))
-            .fetchOne(db)
-        if let alreadyReported { return .applied(alreadyReported.statementId) }
-        guard statement.paidAt == nil else { return .noOpenStatement }
+                && Column("paid_at") >= date.addingTimeInterval(-sameRepaymentWindow))
+            .fetchAll(db)
+        if !byUser, let other = sameAmount.first(where: { $0.sourceApp != app }) { return .applied(other.statementId) }
+        // The same bank, the same amount: a second repayment, or "received" and then "posted".
+        if !byUser, !sameAmount.isEmpty { return .ask }
 
         try CardRepaymentRecord(statementId: statement.id, amountMinor: p.money.minor, sourceApp: app, paidAt: date, now: date).insert(db)
-        if try repaid(statement.id, db) >= statement.balanceMinor {
+        if statement.paidAt == nil, try repaid(statement.id, db) >= statement.balanceMinor {
             var paid = statement
             paid.paidAt = date
             paid.updatedAt = date

@@ -38,7 +38,7 @@ public struct ReviewStore: Sendable {
                 row.reason = "byUser"
             } else {
                 row.reason = nil
-                try AutoLogger.save(NotificationReadResult(reading), for: &row, db)
+                try AutoLogger.save(NotificationReadResult(reading), for: &row, byUser: true, db)
             }
             try row.update(db)
         }

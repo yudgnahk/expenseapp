@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import Synchronization
 
 /// The app's local SQLite database (local-first: the app works fully offline).
 public final class AppDatabase: Sendable {
@@ -10,10 +11,25 @@ public final class AppDatabase: Sendable {
         try Self.migrator.migrate(writer)
     }
 
+    private static let opened = Mutex<[URL: AppDatabase]>([:])
+
     /// The on-disk database. It lives in the App Group container so the
     /// share extension and App Intents can write to it too.
+    ///
+    /// One per process: App Intents run inside the app, and GRDB only tells observers about writes
+    /// made through their own connection pool. With a second pool the open screens would miss
+    /// everything an intent logs.
     public static func makeShared(appGroupID: String?) throws -> AppDatabase {
-        try openShared(directory: sharedDirectory(appGroupID: appGroupID))
+        try shared(directory: sharedDirectory(appGroupID: appGroupID))
+    }
+
+    static func shared(directory: URL) throws -> AppDatabase {
+        try opened.withLock { opened in
+            if let database = opened[directory.standardizedFileURL] { return database }
+            let database = try openShared(directory: directory)
+            opened[directory.standardizedFileURL] = database
+            return database
+        }
     }
 
     /// The folder that holds the database and other files shared by the app,

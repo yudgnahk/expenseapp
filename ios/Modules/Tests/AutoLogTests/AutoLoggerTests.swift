@@ -118,6 +118,17 @@ private func charge(_ amount: String, at shop: String, card: String = "5678") ->
         #expect(all.allSatisfy { $0.possibleDuplicateOfId == nil })
     }
 
+    @Test func aBankClockInAnotherZoneIsMarkedAsAPossibleDuplicate() async throws {
+        let phone = try Phone()
+        try await phone.applePay("45.000 ₫", "Pho So 8")
+        // 15:00 in Vietnam, written as 08:00.
+        let row = try await phone.notify(charge("45.000", at: "PHO SO 8") + " 08:00 02/01/2027", app: bank, after: 30)
+        #expect(row?.state == .done, "\(String(describing: row?.reason))")
+        let all = try await phone.transactions()
+        #expect(all.count == 2)
+        #expect(all.contains { $0.possibleDuplicateOfId != nil })
+    }
+
     @Test func whatTheUserTypedIsNeverMergedSilently() async throws {
         let phone = try Phone()
         try await TransactionStore(database: phone.database).add([
@@ -188,6 +199,28 @@ private func charge(_ amount: String, at shop: String, card: String = "5678") ->
         try await phone.review.resolve(row.id, as: .ignored(.notice))
         #expect(try await phone.review.unclear().isEmpty)
         #expect(try await phone.review.ignored().first?.reason == "byUser")
+    }
+
+    @Test(arguments: [
+        ("45.000 ₫", "VND", 45_000), ("₫45,000", "VND", 45_000), ("45.000", "VND", 45_000), ("$12.50", "USD", 1_250),
+        ("THB 120.00", "THB", 12_000), ("SGD 1,250.00", "SGD", 125_000), ("NZ$12.50", "NZD", 1_250), ("12,50 US$", "USD", 1_250),
+    ]) func readsApplePayAmounts(_ text: String, _ code: String, _ minor: Int64) {
+        #expect(AutoLogger.applePayAmount(text) == Currency(code: code).map { Money(minor: minor, currency: $0) })
+    }
+
+    @Test func anApplePayAmountInAnUnknownCurrencyWaitsForTheUser() async throws {
+        let phone = try Phone()
+        try await phone.applePay("HK$120.00", "Shop A")
+        #expect(try await phone.transactions().isEmpty)
+        #expect(try await phone.review.unclear().first?.body == "HK$120.00")
+    }
+
+    @Test func newNotificationsAlsoDeleteOldText() async throws {
+        let phone = try Phone()
+        try await phone.notify(charge("45.000", at: "PHO SO 8"), app: bank)
+        try await phone.notify(charge("46.000", at: "PHO SO 8"), app: bank, after: 31 * 86_400)
+        let count = try await phone.database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM notification_inbox") }
+        #expect(count == 1)
     }
 
     @Test func workCutShortIsFinishedLater() async throws {

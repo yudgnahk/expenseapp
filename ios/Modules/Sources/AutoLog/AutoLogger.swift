@@ -34,6 +34,7 @@ public struct AutoLogger: Sendable {
                               body: notification.body, receivedAt: notification.receivedAt)
         let stored = try await database.writer.write { db in
             var row = new
+            try Self.deleteOldText(now: row.receivedAt, db)
             let since = row.receivedAt.addingTimeInterval(-Self.repeatWindow)
             let isRepeat = try InboxRecord
                 .filter(Column("app") == row.app && Column("title") == row.title && Column("subtitle") == row.subtitle
@@ -52,10 +53,15 @@ public struct AutoLogger: Sendable {
     /// Reads what an earlier run stored but did not finish, and deletes text older than 30 days.
     public func processPending(now: Date = Date()) async throws {
         let pending = try await database.writer.write { db in
-            try InboxRecord.filter(Column("received_at") < now.addingTimeInterval(-Self.keepText)).deleteAll(db)
+            try Self.deleteOldText(now: now, db)
             return try InboxRecord.filter(Column("state") == InboxRecord.State.pending.rawValue).order(Column("received_at")).fetchAll(db)
         }
         for row in pending { try await process(row) }
+    }
+
+    /// Also runs for each new notification, because the app itself may not be opened for months.
+    private static func deleteOldText(now: Date, _ db: Database) throws {
+        try InboxRecord.filter(Column("received_at") < now.addingTimeInterval(-keepText)).deleteAll(db)
     }
 
     @discardableResult
@@ -71,8 +77,8 @@ public struct AutoLogger: Sendable {
         }
     }
 
-    /// Writes what was read and points the inbox row at it.
-    static func save(_ result: NotificationReadResult, for row: inout InboxRecord, _ db: Database) throws {
+    /// Writes what was read and points the inbox row at it. `byUser`: the user has said what it is, so do not ask again.
+    static func save(_ result: NotificationReadResult, for row: inout InboxRecord, byUser: Bool = false, _ db: Database) throws {
         row.state = .done
         switch result.reading {
         case .unclear:
@@ -89,10 +95,12 @@ public struct AutoLogger: Sendable {
         case .statement(let s):
             row.statementId = try CardStore.save(s, app: row.app, needsReview: result.needsReview, now: row.receivedAt, db)
         case .cardPayment(let p):
-            switch try CardStore.repay(p, app: row.app, at: row.receivedAt, db) {
+            switch try CardStore.repay(p, app: row.app, at: row.receivedAt, byUser: byUser, db) {
             case .applied(let id): row.statementId = id
-            case .noOpenStatement: break
-            case .whichCard: row.state = .unclear
+            case .ask: row.state = .unclear
+            case .noOpenStatement:
+                // Not an expense and nothing to clear. Kept where the user can still find it.
+                if !byUser { row.state = .ignored; row.reason = "cardPayment" }
             }
         }
     }
@@ -100,12 +108,18 @@ public struct AutoLogger: Sendable {
     // MARK: - Apple Pay
 
     /// From the Wallet automation: the amount as shown ("45.000 ₫"), the shop, and the card's name.
-    /// Returns nil when there is no amount to log.
+    /// An amount the app cannot read waits in the inbox. Returns nil when no transaction was logged.
     @discardableResult
     public func logApplePay(amount: String, merchant: String, card: String, at date: Date = Date()) async throws -> TransactionRecord? {
-        guard let money = AmountParser.findAll(in: amount, defaultCurrency: .vnd).first?.money else { return nil }
+        let shop = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let money = Self.applePayAmount(amount) else {
+            guard !amount.isEmpty || !shop.isEmpty else { return nil }
+            var row = InboxRecord(app: "Apple Pay", title: shop, subtitle: card, body: amount, receivedAt: date)
+            row.state = .unclear
+            try await database.writer.write { [row] db in try row.insert(db) }
+            return nil
+        }
         return try await database.writer.write { db in
-            let shop = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
             let method = try CardStore.paymentMethod(named: card, db)
             let record = TransactionRecord(money: money, occurredAt: date, paymentMethodId: method?.id,
                                            merchant: shop.isEmpty ? nil : shop, source: .applepay, cardLast4: method?.last4, now: date)
@@ -114,16 +128,31 @@ public struct AutoLogger: Sendable {
         }
     }
 
+    /// "45.000 ₫", "$12.50", "THB 120.00", "12,50 US$". Nil for a currency the app does not have, such as "HK$120.00":
+    /// taking the bare number would log the wrong money.
+    static func applePayAmount(_ text: String) -> Money? {
+        let dollars = [("NZ$", "NZD"), ("US$", "USD"), ("AU$", "AUD"), ("A$", "AUD"), ("S$", "SGD")]
+        for (symbol, code) in dollars where text.hasPrefix(symbol) || text.hasSuffix(symbol) {
+            return RuleReader().amount(in: text.replacingOccurrences(of: symbol, with: code + " "))
+        }
+        if let money = RuleReader().amount(in: text) { return money }
+        let isBareNumber = text.allSatisfy { $0.isNumber || $0.isWhitespace || $0 == "." || $0 == "," }
+        return isBareNumber ? AmountParser.findAll(in: text, defaultCurrency: .vnd).first?.money : nil
+    }
+
     // MARK: - One purchase, one row
 
     /// Saves `new`, joined to the row that already holds the same purchase when there is one.
     static func insertOnce(_ new: TransactionRecord, _ db: Database) throws -> UUID {
         var new = new
+        // Some banks write the time in another zone, so when the reports arrived counts as well.
+        func isNear(_ column: String, _ date: Date) -> SQLExpression {
+            (date.addingTimeInterval(-DuplicateRule.window)...date.addingTimeInterval(DuplicateRule.window)).contains(Column(column))
+        }
         let near = try TransactionRecord
             .filter(Column("deleted_at") == nil && Column("merged_into_id") == nil && Column("kind") == new.kind.rawValue
                 && Column("amount_minor") == new.amountMinor && Column("currency") == new.currency
-                && Column("occurred_at") >= new.occurredAt.addingTimeInterval(-DuplicateRule.window)
-                && Column("occurred_at") <= new.occurredAt.addingTimeInterval(DuplicateRule.window))
+                && (isNear("occurred_at", new.occurredAt) || isNear("created_at", new.createdAt)))
             .fetchAll(db)
         let groups = try near.map { row in
             [row] + (try TransactionRecord.filter(Column("merged_into_id") == row.id.databaseText).fetchAll(db))
