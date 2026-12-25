@@ -26,8 +26,10 @@ struct Phone {
         try await logger.log(IncomingNotification(body: body, app: app, receivedAt: Self.now.addingTimeInterval(seconds)))
     }
 
-    func applePay(_ amount: String, _ shop: String, after seconds: TimeInterval = 0) async throws {
-        try await logger.logApplePay(amount: amount, merchant: shop, card: "", at: Self.now.addingTimeInterval(seconds))
+    @discardableResult
+    func applePay(_ amount: String, _ shop: String, card: String = "",
+                  after seconds: TimeInterval = 0) async throws -> AutoLogger.ApplePayResult {
+        try await logger.logApplePay(amount: amount, merchant: shop, card: card, at: Self.now.addingTimeInterval(seconds))
     }
 
     func transactions() async throws -> [TransactionRecord] {
@@ -164,6 +166,105 @@ private func charge(_ amount: String, at shop: String, card: String = "5678") ->
     }
 }
 
+/// One Apple Pay tap with a Techcombank card. The bank writes the payment processor and the shop with no spaces, and its
+/// notification carries the amount twice.
+@Suite struct ProcessorNameTests {
+    private static let clean = "Tiệm Hoa Mai"
+    private static let processor = "PAYOO*TIEMHOAMAI_0418"
+
+    private func techcombank(_ phone: Phone, second: String = "14:59:20", shop: String = processor, app: String = "Techcombank",
+                             after seconds: TimeInterval) async throws {
+        try await phone.logger.log(IncomingNotification(
+            title: "- VND 45,000",
+            body: "Thẻ 4 .... .... 3391\nChi tiêu: - VND 45,000 vào 02/01/2027 lúc \(second) tại \(shop)...",
+            app: app, receivedAt: Phone.now.addingTimeInterval(seconds)))
+    }
+
+    /// An empty app name is what the whole-notification box gives: this title does not name the bank.
+    @Test(arguments: [true, false], ["Techcombank", ""])
+    func oneTapIsOneEntryInEitherOrder(_ applePayFirst: Bool, _ app: String) async throws {
+        let phone = try Phone()
+        if applePayFirst { try await phone.applePay("45.000 ₫", Self.clean) }
+        try await techcombank(phone, app: app, after: 3)
+        if !applePayFirst { try await phone.applePay("45.000 ₫", Self.clean, after: 6) }
+        let all = try await phone.transactions()
+        #expect(all.count == 1)
+        let row = try #require(all.first)
+        #expect(row.merchant == Self.clean)
+        #expect(row.cardLast4 == "3391")
+        #expect(!row.needsReview)
+        #expect(row.possibleDuplicateOfId == nil)
+    }
+
+    @Test func splittingGivesTheBankItsOwnNameBack() async throws {
+        let phone = try Phone()
+        try await techcombank(phone, after: 0)
+        try await phone.applePay("45.000 ₫", Self.clean, after: 3)
+        let row = try #require(try await phone.transactions().first)
+        let extra = try #require(try await phone.review.merged(into: row.id).first)
+        try await phone.review.split(extra.id)
+        let all = try await phone.transactions()
+        #expect(Set(all.map(\.merchant)) == [Self.clean, Self.processor])
+        #expect(try await phone.review.transaction(row.id)?.merchant == Self.processor)
+        #expect(try await phone.review.transaction(row.id)?.cardLast4 == "3391")
+    }
+
+    @Test(arguments: [[0, 1, 2, 3], [1, 0, 3, 2], [0, 2, 1, 3], [1, 3, 0, 2]])
+    func aSecondTapAtTheSameShopStaysASecondEntry(_ order: [Int]) async throws {
+        let phone = try Phone()
+        for (i, report) in order.enumerated() {
+            let seconds = TimeInterval(i * 30)
+            switch report {
+            case 0, 2: try await phone.applePay("45.000 ₫", Self.clean, after: seconds)
+            case 1: try await techcombank(phone, second: "14:59:20", after: seconds)
+            default: try await techcombank(phone, second: "15:00:40", after: seconds)
+            }
+        }
+        let all = try await phone.transactions()
+        #expect(all.map(\.merchant) == [Self.clean, Self.clean])
+        #expect(all.allSatisfy { !$0.needsReview && $0.possibleDuplicateOfId == nil })
+    }
+
+    @Test(arguments: [true, false]) func anotherShopIsAskedAndNotMerged(_ applePayFirst: Bool) async throws {
+        let phone = try Phone()
+        if applePayFirst { try await phone.applePay("45.000 ₫", "Tiệm Hoa Lan") }
+        try await techcombank(phone, after: 3)
+        if !applePayFirst { try await phone.applePay("45.000 ₫", "Tiệm Hoa Lan", after: 6) }
+        let all = try await phone.transactions()
+        #expect(all.count == 2)
+        #expect(all.filter { $0.possibleDuplicateOfId != nil && $0.needsReview }.count == 1)
+    }
+
+    @Test func aShopNameTheBankCutShortStillMatches() async throws {
+        let phone = try Phone()
+        try await phone.applePay("45.000 ₫", Self.clean)
+        try await techcombank(phone, shop: "PAYOO*TIEMHOAMA", after: 3)
+        #expect(try await phone.transactions().map(\.merchant) == [Self.clean])
+    }
+
+    @Test func applePaySettlesAnAmountTheBankLeftUnsure() async throws {
+        let phone = try Phone()
+        // Two amounts: on its own this asks for a review.
+        try await phone.notify("Thẻ *5678 chi tiêu 45.000 VND (USD 1.80) tại PAYOO*TIEMHOAMAI", app: "Techcombank")
+        let row = try #require(try await phone.transactions().first)
+        #expect(row.needsReview)
+        try await phone.applePay("45.000 ₫", Self.clean, after: 5)
+        #expect(try await phone.transactions().map(\.needsReview) == [false])
+        let extra = try #require(try await phone.review.merged(into: row.id).first)
+        try await phone.review.split(extra.id)
+        #expect(try await phone.review.transaction(row.id)?.needsReview == true)
+    }
+
+    @Test func aNameTheUserTypedIsKept() async throws {
+        let phone = try Phone()
+        try await techcombank(phone, after: 0)
+        let row = try #require(try await phone.transactions().first)
+        try await phone.review.confirm(row.id, merchant: "Hoa Mai, quà sinh nhật")
+        try await phone.applePay("45.000 ₫", "Hoa Mai", after: 5)
+        #expect(try await phone.transactions().map(\.merchant) == ["Hoa Mai, quà sinh nhật"])
+    }
+}
+
 @Suite struct InboxTests {
     /// The review form fills in the amount it found, formatted for the phone's region, and reads it back.
     @Test(arguments: ["vi_VN", "en_US", "en_NZ"]) func aFormattedAmountReadsBack(_ locale: String) {
@@ -213,6 +314,54 @@ private func charge(_ amount: String, at shop: String, card: String = "5678") ->
         try await phone.applePay("HK$120.00", "Shop A")
         #expect(try await phone.transactions().isEmpty)
         #expect(try await phone.review.unclear().first?.body == "HK$120.00")
+    }
+
+    @Test func runningTheShortcutByHandLogsNothing() async throws {
+        let phone = try Phone()
+        #expect(try await phone.applePay("", " ") == .connectionTest)
+        #expect(try await phone.notify("", app: "") == nil)
+        #expect(try await phone.transactions().isEmpty)
+        #expect(try await phone.review.unclear().isEmpty)
+    }
+
+    @Test(arguments: [("", "Shop A", ""), ("", "", "Bank A Visa")])
+    func anApplePayTapWithNoAmountWaitsForTheUser(_ amount: String, _ shop: String, _ card: String) async throws {
+        let phone = try Phone()
+        #expect(try await phone.applePay(amount, shop, card: card) == .needsAmount)
+        #expect(try await phone.transactions().isEmpty)
+        #expect(try await phone.review.unclear().map(\.app) == ["Apple Pay"])
+    }
+
+    @Test func anApplePayTapWithNoShopAsksForIt() async throws {
+        let phone = try Phone()
+        try await phone.applePay("45.000 ₫", "")
+        let row = try #require(try await phone.transactions().first)
+        #expect(row.needsReview)
+        try await phone.review.confirm(row.id, merchant: " Shop A ")
+        #expect(try await phone.transactions().first?.merchant == "Shop A")
+        #expect(try await phone.transactions().first?.needsReview == false)
+    }
+
+    @Test func theBankFillsInTheShopApplePayLeftOut() async throws {
+        let phone = try Phone()
+        try await phone.applePay("45.000 ₫", "")
+        try await phone.notify(charge("45.000", at: "PHO SO 8"), app: bank, after: 20)
+        let row = try #require(try await phone.transactions().first)
+        #expect(try await phone.transactions().count == 1)
+        #expect(row.merchant?.hasPrefix("PHO SO 8") == true)
+        #expect(!row.needsReview)
+        let extra = try #require(try await phone.review.merged(into: row.id).first)
+        try await phone.review.split(extra.id)
+        #expect(try await phone.transactions().first { $0.id == row.id }?.needsReview == true)
+    }
+
+    @Test func equalPurchasesFromUnknownAppsAreAsked() async throws {
+        let phone = try Phone()
+        try await phone.notify(charge("45.000", at: "PHO SO 8"), app: "")
+        try await phone.notify("Bạn đã thanh toán 45.000đ cho PHO SO 8", app: "", after: 30)
+        let all = try await phone.transactions()
+        #expect(all.count == 2)
+        #expect(all.last?.possibleDuplicateOfId == all.first?.id)
     }
 
     @Test func newNotificationsAlsoDeleteOldText() async throws {

@@ -24,7 +24,11 @@ enum DuplicateRule {
         }
         for group in nearestFirst {
             // This bank or Apple Pay has already reported that purchase, so this is another one.
-            if group.contains(where: { channel($0) == channel(new) }) { continue }
+            if group.contains(where: { channel($0) == channel(new) }) {
+                // Unless nobody knows which app sent them: then only the user can tell.
+                if channel(new) == "app:" { possible = possible ?? group[0].id }
+                continue
+            }
             let isSame = group.allSatisfy { isSamePurchase($0, new) }
             // Only the arrival times are close: the bank's clock may be in another zone, or it is another purchase.
             guard abs(group[0].occurredAt.timeIntervalSince(new.occurredAt)) <= window else {
@@ -74,7 +78,15 @@ enum DuplicateRule {
         if !x.filter({ $0.count >= 3 }).isDisjoint(with: y) { return true }
         let joinedX = fold(a).filter(\.isLetter), joinedY = fold(b).filter(\.isLetter)
         guard min(joinedX.count, joinedY.count) >= 3 else { return joinedX == joinedY }
-        return joinedX.contains(joinedY) || joinedY.contains(joinedX)
+        if joinedX.contains(joinedY) || joinedY.contains(joinedX) { return true }
+        // Without the processor's name, "PAYOO*TIEMHOAMA" is the start of "Tiệm Hoa Mai", cut short by the bank.
+        let shopX = afterProcessor(a), shopY = afterProcessor(b)
+        return min(shopX.count, shopY.count) >= 5 && (shopX.hasPrefix(shopY) || shopY.hasPrefix(shopX))
+    }
+
+    /// The letters of the shop in "PAYOO*TIEMHOAMAI_0418"; all letters when no processor is named.
+    private static func afterProcessor(_ name: String) -> String {
+        fold(String(name.split(separator: "*").last ?? "")).filter(\.isLetter)
     }
 
     private static func words(_ text: String) -> Set<String> {

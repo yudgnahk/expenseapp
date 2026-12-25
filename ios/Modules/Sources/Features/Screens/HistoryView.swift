@@ -6,7 +6,7 @@ struct HistoryView: View {
     var body: some View {
         List {
             ForEach(model.recent, id: \.id) { t in
-                TransactionRow(transaction: t, category: model.category(for: t.categoryId))
+                TransactionLink(model: model, transaction: t)
                     .swipeActions {
                         Button(role: .destructive) {
                             Task { await model.delete(t) }

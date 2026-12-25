@@ -18,6 +18,11 @@ struct SettingsView: View {
                 }
             }
             Section {
+                NavigationLink { AutoLogSetupView(model: model) } label: { Text(l: "autolog.title") }
+                NavigationLink { CardsView(model: model) } label: { Text(l: "cards.title") }
+                NavigationLink { NotificationInboxView(model: model) } label: { Text(l: "inbox.title") }
+            }
+            Section {
                 Button { showingPaywall = true } label: { Text(l: "settings.pro") }
             }
             Section {

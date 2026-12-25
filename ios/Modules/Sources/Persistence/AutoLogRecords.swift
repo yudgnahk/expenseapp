@@ -64,7 +64,7 @@ public struct CardRepaymentRecord: AppRecord, Hashable {
 }
 
 /// A notification kept on this phone for 30 days, so the user can check what was read or left out.
-public struct InboxRecord: AppRecord, Hashable {
+public struct InboxRecord: AppRecord, Hashable, Identifiable {
     public static let databaseTableName = "notification_inbox"
 
     public enum State: String, Codable, Sendable { case pending, unclear, ignored, done }

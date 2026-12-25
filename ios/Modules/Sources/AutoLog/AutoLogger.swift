@@ -17,6 +17,8 @@ public struct AutoLogger: Sendable {
     static let repeatWindow: TimeInterval = 60
     /// How long notification text is kept.
     static let keepText: TimeInterval = 30 * 86_400
+    /// The inbox's name for an Apple Pay payment whose amount is missing.
+    static let applePayApp = "Apple Pay"
 
     public init(database: AppDatabase, model: (any NotificationModel)? = OnDeviceModel.current(), timeZone: TimeZone = .current) {
         self.database = database
@@ -107,25 +109,38 @@ public struct AutoLogger: Sendable {
 
     // MARK: - Apple Pay
 
+    public enum ApplePayResult: Sendable, Equatable {
+        /// Every field was empty: the user ran the shortcut by hand to try it. Nothing was logged.
+        case connectionTest
+        /// Without a shop the row is marked for the user, unless the bank's report fills it in.
+        case logged(TransactionRecord)
+        /// No amount the app can read, so it waits in the inbox for the user to enter it.
+        case needsAmount
+    }
+
     /// From the Wallet automation: the amount as shown ("45.000 ₫"), the shop, and the card's name.
-    /// An amount the app cannot read waits in the inbox. Returns nil when no transaction was logged.
+    /// Wallet may leave any of them out; a payment is never dropped because of that.
     @discardableResult
-    public func logApplePay(amount: String, merchant: String, card: String, at date: Date = Date()) async throws -> TransactionRecord? {
+    public func logApplePay(amount: String, merchant: String, card: String, at date: Date = Date()) async throws -> ApplePayResult {
+        let amount = amount.trimmingCharacters(in: .whitespacesAndNewlines)
         let shop = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        let card = card.trimmingCharacters(in: .whitespacesAndNewlines)
+        if amount.isEmpty, shop.isEmpty, card.isEmpty { return .connectionTest }
         guard let money = Self.applePayAmount(amount) else {
-            guard !amount.isEmpty || !shop.isEmpty else { return nil }
-            var row = InboxRecord(app: "Apple Pay", title: shop, subtitle: card, body: amount, receivedAt: date)
+            var row = InboxRecord(app: Self.applePayApp, title: shop, subtitle: card, body: amount, receivedAt: date)
             row.state = .unclear
             try await database.writer.write { [row] db in try row.insert(db) }
-            return nil
+            return .needsAmount
         }
-        return try await database.writer.write { db in
+        let logged = try await database.writer.write { db in
             let method = try CardStore.paymentMethod(named: card, db)
             let record = TransactionRecord(money: money, occurredAt: date, paymentMethodId: method?.id,
-                                           merchant: shop.isEmpty ? nil : shop, source: .applepay, cardLast4: method?.last4, now: date)
+                                           merchant: shop.isEmpty ? nil : shop, source: .applepay,
+                                           needsReview: shop.isEmpty, cardLast4: method?.last4, now: date)
             let id = try Self.insertOnce(record, db)
-            return try TransactionRecord.filter(Column("id") == id.databaseText).fetchOne(db)
+            return try TransactionRecord.filter(Column("id") == id.databaseText).fetchOne(db) ?? record
         }
+        return .logged(logged)
     }
 
     /// "45.000 ₫", "$12.50", "THB 120.00", "12,50 US$". Nil for a currency the app does not have, such as "HK$120.00":
@@ -174,7 +189,22 @@ public struct AutoLogger: Sendable {
     static func merge(_ extra: inout TransactionRecord, into main: TransactionRecord, _ db: Database) throws {
         var main = main
         var filled: [String] = []
-        if main.merchant == nil, let v = extra.merchant { main.merchant = v; filled.append("merchant") }
+        if main.merchant == nil, let v = extra.merchant {
+            main.merchant = v
+            filled.append("merchant")
+            // The shop was all that Apple Pay left out.
+            if main.source == .applepay, main.possibleDuplicateOfId == nil { main.needsReview = false }
+        } else if main.source == .notification, extra.source == .applepay, main.version == 1,
+                  let v = extra.merchant, let old = main.merchant, v != old {
+            // Apple Pay has the shop's own name; the bank may write "PAYOO*TIEMHOAMAI_0418". A row changed since keeps its name.
+            main.merchant = v
+            filled += ["merchant", MergeUndo.oldMerchant(old)]
+        }
+        if main.source == .notification, extra.source == .applepay, main.needsReview, main.possibleDuplicateOfId == nil {
+            // Two places report the same payment, so what the bank's text left open is settled.
+            main.needsReview = false
+            filled.append(MergeUndo.needsReview)
+        }
         if main.note == nil, let v = extra.note { main.note = v; filled.append("note") }
         if main.paymentMethodId == nil, let v = extra.paymentMethodId { main.paymentMethodId = v; filled.append("payment_method_id") }
         if main.cardLast4 == nil, let v = extra.cardLast4 { main.cardLast4 = v; filled.append("card_last4") }
@@ -184,6 +214,21 @@ public struct AutoLogger: Sendable {
         extra.mergedIntoId = main.id
         extra.mergeFilled = filled.joined(separator: ",")
         extra.possibleDuplicateOfId = nil
+    }
+}
+
+/// What `TransactionRecord.mergeFilled` holds beside the names of filled fields.
+enum MergeUndo {
+    static let needsReview = "needs_review"
+    private static let oldMerchantKey = "old_merchant="
+
+    /// Encoded, because a shop's name may hold the comma that separates the list.
+    static func oldMerchant(_ name: String) -> String {
+        oldMerchantKey + (name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+    }
+
+    static func oldMerchant(in filled: Set<String>) -> String? {
+        filled.first { $0.hasPrefix(oldMerchantKey) }.flatMap { String($0.dropFirst(oldMerchantKey.count)).removingPercentEncoding }
     }
 }
 

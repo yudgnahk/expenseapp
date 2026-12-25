@@ -22,6 +22,8 @@ struct OverviewView: View {
                 .padding(.vertical, 8)
             }
 
+            AttentionSection(model: model)
+
             Section {
                 TextField(text: $quickText) { Text(l: "overview.quickPlaceholder") }
                     .submitLabel(.done)
@@ -40,7 +42,7 @@ struct OverviewView: View {
                     Text(l: "overview.empty").foregroundStyle(.secondary)
                 }
                 ForEach(model.recent.prefix(10), id: \.id) { t in
-                    TransactionRow(transaction: t, category: model.category(for: t.categoryId))
+                    TransactionLink(model: model, transaction: t)
                 }
             } header: {
                 Text(l: "overview.recent")
@@ -90,6 +92,11 @@ struct TransactionRow: View {
                 Text(transaction.occurredAt, style: .date)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if transaction.needsReview {
+                    Label { Text(l: "review.badge") } icon: { Image(systemName: "exclamationmark.circle") }
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
             Spacer()
             Text(transaction.money?.formatted() ?? "")

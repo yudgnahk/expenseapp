@@ -52,7 +52,7 @@ public struct TransactionRecord: AppRecord, Hashable {
     public var cardLast4: String?
     /// Set when this row is a second report of the same purchase; it is then left out of lists and totals.
     public var mergedIntoId: UUID?
-    /// Fields the merge copied to the other row, comma separated, for undo.
+    /// What the merge changed in the other row, comma separated, for undo: field names, and what `MergeUndo` in AutoLog adds.
     public var mergeFilled: String?
     public var possibleDuplicateOfId: UUID?
     public var createdAt: Date
