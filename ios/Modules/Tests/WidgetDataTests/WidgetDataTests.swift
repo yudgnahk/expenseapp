@@ -104,6 +104,17 @@ private final class MemoryPlace: SharedPlace, @unchecked Sendable {
         #expect(!String(decoding: try #require(first.data), as: UTF8.self).contains("987654"))
     }
 
+    @Test func aRemovalRedrawsTheWidgetsOnce() {
+        let place = MemoryPlace()
+        let store = SnapshotStore(places: [place])
+        store.save(shown)
+        place.refusesWrites = true
+        // The amounts are gone, so a widget still showing them has to be drawn again.
+        #expect(store.save(hidden))
+        #expect(place.data == nil)
+        #expect(!store.save(hidden))
+    }
+
     @Test func theGroupFileCanBeReplacedAndRemoved() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

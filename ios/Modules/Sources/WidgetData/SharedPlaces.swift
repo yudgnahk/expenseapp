@@ -24,7 +24,8 @@ extension SnapshotStore {
     public var workingPlaces: String {
         let names = places.map { place in
             let works = ((try? place.read()) ?? nil) != nil
-            return "\(place is GroupFile ? "App Group" : "Keychain") \(works ? "OK" : "failed")"
+            guard let item = place as? SharedKeychainItem else { return "App Group \(works ? "OK" : "failed")" }
+            return "Keychain \(works ? (item.isPrivateToApp ? "OK, app only" : "OK") : "failed")"
         }
         return names.joined(separator: ", ")
     }
@@ -47,6 +48,16 @@ struct SharedKeychainItem: SharedPlace {
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data else { throw Failure(status: status) }
         return data
+    }
+
+    /// True when the signature gave the app no group to share, so the widget can't see the item.
+    var isPrivateToApp: Bool {
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query.merging([kSecReturnAttributes: true]) { $1 } as CFDictionary, &result)
+        guard status == errSecSuccess, let app = Bundle.main.bundleIdentifier,
+              let group = (result as? [CFString: Any])?[kSecAttrAccessGroup] as? String else { return false }
+        // Such an item sits in the group named after the app itself: the team id, then the bundle id.
+        return group.hasSuffix("." + app)
     }
 
     func write(_ data: Data) throws {
