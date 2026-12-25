@@ -54,4 +54,5 @@ Nút "+" vẫn dùng được. "Keychain OK, app only" nghĩa là app ghi đư�
 với Apple ID miễn phí. App vẫn dùng bình thường.
 
 **Nếu Sideloadly không cài được:** chọn **Remove App Extensions** trong Advanced Options rồi cài lại. App chạy như cũ,
-không có widget. Nếu vẫn lỗi, cài đè lại bản .ipa trước đó. **Đừng xóa app trên iPhone**, vì xóa app là mất các khoản đã ghi.
+không có widget. Nếu vẫn lỗi thì dừng ở đó và báo lại, để làm
+một bản không có phần widget. **Đừng xóa app và đừng cài đè một bản .ipa cũ hơn**: cả hai đều có thể làm mất các khoản đã ghi.
