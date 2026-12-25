@@ -24,6 +24,9 @@ struct SettingsView: View {
                 NavigationLink { NotificationInboxView(model: model) } label: { Text(l: "inbox.title") }
             }
             Section {
+                NavigationLink { AppLockView(lock: model.lock) } label: { Text(l: "lock.title") }
+            }
+            Section {
                 Button { showingPaywall = true } label: { Text(l: "settings.pro") }
             }
             Section {
