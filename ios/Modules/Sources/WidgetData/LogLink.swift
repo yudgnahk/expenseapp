@@ -29,11 +29,19 @@ public struct LogLink: Equatable, Sendable {
 public final class LinkInbox {
     public static let shared = LinkInbox()
 
-    public var pending: LogLink?
+    public var pending: LogLink? { didSet { arrivedAt = Date() } }
+    @ObservationIgnored private var arrivedAt = Date.distantPast
 
     public init() {}
 
-    public func take() -> LogLink? {
+    /// An older one would only surprise the user who opens the app for something else.
+    public func hasFresh(now: Date = Date()) -> Bool {
+        if pending != nil, now.timeIntervalSince(arrivedAt) > 120 { pending = nil }
+        return pending != nil
+    }
+
+    public func take(now: Date = Date()) -> LogLink? {
+        guard hasFresh(now: now) else { return nil }
         defer { pending = nil }
         return pending
     }
