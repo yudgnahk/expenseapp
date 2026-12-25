@@ -1,5 +1,6 @@
 import Persistence
 import SwiftUI
+import WidgetData
 
 /// The four ways to log: type, speak, photo (receipt or screenshot), or a manual form.
 struct LogSheet: View {
@@ -63,7 +64,9 @@ struct LogSheet: View {
                 hasOpened = true
                 mode = lastMode
                 draft = model.newDraft()
+                takeLink()
             }
+            .onChange(of: LinkInbox.shared.pending) { takeLink() }
             // A swipe down must not throw away what was typed; Cancel does.
             .interactiveDismissDisabled(!text.isEmpty || draft.amount.money != nil)
             .navigationTitle(Text(l: "log.title"))
@@ -88,6 +91,15 @@ struct LogSheet: View {
         case .manual: draft.amount.money != nil
         case .voice, .photo: false
         }
+    }
+
+    /// From a widget: straight to the keypad, with the category chosen. What was already typed here is kept.
+    private func takeLink() {
+        guard let link = LinkInbox.shared.take(), text.isEmpty, draft.amount.money == nil,
+              let category = model.category(for: link.categoryId), category.kind == .expense else { return }
+        mode = .manual
+        draft.setKind(.expense)
+        draft.categoryId = category.id
     }
 
     private func save() {

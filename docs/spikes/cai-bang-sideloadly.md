@@ -11,8 +11,9 @@ chụp màn hình (che email, tên) và gửi lại để sửa tài liệu.
 
 - Có màn **Cài đặt > Developer > Week 1 spikes** và các hành động
   "Spike: Log Bank Notification", "Spike: Log Apple Pay" trong Phím tắt.
-- Không có Sign in with Apple, App Attest, App Group: Apple ID miễn phí không ký được các quyền này,
-  nên bản build bỏ hết quyền (entitlements).
+- Không có Sign in with Apple và App Attest: Apple ID miễn phí không ký được hai quyền này.
+- Có kèm widget. Widget xin một quyền là App Group, chỉ để nhận số liệu từ app
+  ([huong-dan-widget.md](../huong-dan-widget.md)). Không có quyền này thì app vẫn chạy như cũ.
 - Cơ sở dữ liệu nằm trong thư mục riêng của app thay vì App Group. Spike 1 và 2 vẫn chạy được,
   vì hành động Phím tắt chạy ngay trong app. Spike 6 chỉ thử hai kết nối trong cùng một app,
   chưa thử được app với widget hay extension (cần tài khoản trả phí).
@@ -39,7 +40,7 @@ Chỉ nhập Apple ID và mật khẩu vào Sideloadly trên Mac của bạn, **
 không ghi vào repo**. Nếu Apple ID có xác thực hai bước, Sideloadly sẽ hỏi mã.
 
 Giới hạn của Apple ID miễn phí: app chạy được 7 ngày, tối đa 3 app tự cài cùng lúc,
-tối đa 10 App ID mới trong 7 ngày.
+tối đa 10 App ID mới trong 7 ngày. Bản có widget dùng 2 App ID (app và widget).
 
 ## 4. Cài lên iPhone
 
@@ -48,7 +49,9 @@ tối đa 10 App ID mới trong 7 ngày.
    vào cửa sổ, bấm **Start**.
 3. Nếu Sideloadly báo Bundle ID đã có người dùng, đặt một Bundle ID riêng trong phần tuỳ chọn
    nâng cao, ví dụ thêm đuôi tên bạn tự nghĩ. Ghi lại Bundle ID đó và lần sau dùng đúng nó.
-4. Chờ đến khi Sideloadly báo xong.
+4. Trong phần tuỳ chọn nâng cao (Advanced Options), **đừng** chọn **Remove App Extensions**: chọn mục này thì app
+   không có widget. Chỉ dùng nó khi cài bị lỗi vì widget (extension). App và số liệu đã ghi vẫn như cũ.
+5. Chờ đến khi Sideloadly báo xong.
 
 ## 5. Mở app lần đầu trên iPhone
 

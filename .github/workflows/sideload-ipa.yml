@@ -47,16 +47,19 @@ jobs:
       # Groups, so the build carries no entitlements: CODE_SIGN_ENTITLEMENTS is
       # cleared and Xcode does not sign. APP_GROUP_ID and API_BASE_URL are cleared
       # too, so the app keeps its database in its own folder and works on-device only.
+      # WIDGET_GROUP_ID stays: the widgets use it when signing gives them the App Group.
       - name: Build for iPhone (unsigned)
         run: |
           set -o pipefail
+          group=$(sed -n 's/^APP_GROUP_ID = //p' Config/Base.xcconfig)
+          echo "WIDGET_GROUP=$group" >> "$GITHUB_ENV"
           xcodebuild build \
             -project ExpenseApp.xcodeproj -scheme ExpenseApp -configuration Debug \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" ENABLE_DEBUG_DYLIB=NO \
-            APP_GROUP_ID="" API_BASE_URL="" \
+            APP_GROUP_ID="" WIDGET_GROUP_ID="$group" API_BASE_URL="" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             | xcbeautify
 
@@ -65,12 +68,18 @@ jobs:
         run: |
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphoneos/ExpenseApp.app"
           test -d "$app"
-          # Placeholder ad-hoc signature with no entitlements, nested code first, so
-          # signing tools find a code signature slot to replace. Sideloadly re-signs
-          # everything with the owner's free certificate.
-          find "$app" -depth \( -name '*.appex' -o -name '*.framework' -o -name '*.dylib' \) \
+          # Placeholder ad-hoc signature, nested code first, so signing tools find a code
+          # signature slot to replace. Sideloadly re-signs everything with the owner's free
+          # certificate. The app and its widgets ask for one thing, the App Group they share:
+          # Apple lists it for free accounts, but whether Sideloadly passes it on is not
+          # documented. Without it the app works as before.
+          plutil -create xml1 "$RUNNER_TEMP/group.plist"
+          plutil -insert 'com\.apple\.security\.application-groups' -json "[\"$WIDGET_GROUP\"]" "$RUNNER_TEMP/group.plist"
+          find "$app" -depth \( -name '*.framework' -o -name '*.dylib' \) \
             -exec codesign --force --sign - --timestamp=none {} \;
-          codesign --force --sign - --timestamp=none "$app"
+          for code in "$app"/PlugIns/*.appex "$app"; do
+            codesign --force --sign - --timestamp=none --entitlements "$RUNNER_TEMP/group.plist" "$code"
+          done
           out="$RUNNER_TEMP/out"
           mkdir -p "$out/Payload"
           cp -R "$app" "$out/Payload/"
@@ -97,7 +106,7 @@ jobs:
             echo "--- app extensions"
             ls "$APP/PlugIns" 2>/dev/null || echo "none"
             echo "--- Info.plist"
-            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleIconName|AppURLScheme|CFBundleVersion|CFBundleShortVersionString|AppGroupID|APIBaseURL|MinimumOSVersion' || true
+            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleIconName|AppURLScheme|WidgetGroupID|CFBundleVersion|CFBundleShortVersionString|AppGroupID|APIBaseURL|MinimumOSVersion' || true
             echo "--- entitlements in the placeholder signature"
             ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
             if [ -n "$ents" ]; then printf '%s\n' "$ents"; else echo "none"; fi
@@ -118,10 +127,21 @@ jobs:
           ls "$APP"/AppIcon*.png
           # Count, not grep -q: an early exit breaks nm's pipe and fails the step.
           test "$(nm "$APP/ExpenseApp" | grep -c 'SpikeLabView' || true)" -gt 0
-          ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
-          if printf '%s' "$ents" | grep -E 'application-groups|applesignin|appattest' >/dev/null; then
-            echo "unexpected entitlements"; exit 1
-          fi
+          # With an App Group here the database would move there and the entries already on the phone would be gone.
+          test -z "$(plutil -extract AppGroupID raw "$APP/Info.plist")"
+          # The widgets: inside the app, named after it, sharing its group, and with only that entitlement.
+          widgets="$APP/PlugIns/ExpenseWidgets.appex"
+          test "$(plutil -extract CFBundleIdentifier raw "$widgets/Info.plist")" \
+            = "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist").widgets"
+          grep -rqa 'OpenLogIntent' "$APP/Metadata.appintents"
+          grep -rqa 'OpenLogIntent' "$widgets/Metadata.appintents"
+          for code in "$widgets" "$APP"; do
+            codesign --verify --strict "$code"
+            test "$(plutil -extract WidgetGroupID raw "$code/Info.plist")" = "$WIDGET_GROUP"
+            codesign -d --entitlements - --xml "$code" 2>/dev/null > "$RUNNER_TEMP/ents.plist"
+            plutil -convert json -o - "$RUNNER_TEMP/ents.plist" | tee /dev/stderr \
+              | jq -e --arg g "$WIDGET_GROUP" '. == {"com.apple.security.application-groups": [$g]}' >/dev/null
+          done
 
       - uses: actions/upload-artifact@v4
         with:

@@ -51,7 +51,7 @@ let package = Package(
         // SwiftUI screens.
         .target(
             name: "Features",
-            dependencies: ["APIClient", "AppLock", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence"],
+            dependencies: ["APIClient", "AppLock", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence", "WidgetData"],
             resources: [.process("Resources")]
         ),
         .target(name: "Spikes", dependencies: ["Core", "OnDeviceParser", "Persistence"]),

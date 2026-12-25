@@ -74,6 +74,16 @@ import Testing
         #expect(!next.isLocked && next.hasOpened)
     }
 
+    /// The widgets hide amounts while the lock is on, and are updated where there is no `AppLock`.
+    @Test func whetherItIsOnCanBeReadWithoutScreens() throws {
+        #expect(!AppLock.isOn(in: defaults))
+        let lock = launch()
+        try lock.setPIN(pin)
+        #expect(AppLock.isOn(in: defaults))
+        lock.turnOff()
+        #expect(!AppLock.isOn(in: defaults))
+    }
+
     @Test func thePINIsNotKept() throws {
         try launch().setPIN(pin)
         let stored = try #require(keychain.data)

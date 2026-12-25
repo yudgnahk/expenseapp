@@ -25,6 +25,6 @@ struct OnboardingView: View {
             .controlSize(.large)
         }
         .padding()
-        // TODO(week 6): pick primary currency, notification and Siri setup. Persist the flag in settings.
+        // TODO(week 6): pick primary currency, notification and Siri setup.
     }
 }
