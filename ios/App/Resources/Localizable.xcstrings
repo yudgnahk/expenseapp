@@ -239,36 +239,53 @@
         }
       }
     },
-    "intent.quickLog.openApp": {
+    "intent.quickLog.ask": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the app to finish this one."
+            "value": "What did you spend on, and how much?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mở ứng dụng để ghi nốt khoản này."
+            "value": "Bạn đã chi gì, bao nhiêu tiền?"
           }
         }
       }
     },
-    "intent.quickLog.saved": {
+    "intent.quickLog.description": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved %lld item(s)."
+            "value": "Say or type what you spent, such as “coffee 35k”. It is saved without opening the app."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã lưu %lld khoản."
+            "value": "Nói hoặc gõ khoản đã chi, ví dụ “cà phê 35 nghìn”. App lưu luôn, không cần mở app."
+          }
+        }
+      }
+    },
+    "intent.quickLog.saved %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved: %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi: %@."
           }
         }
       }
@@ -303,6 +320,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ghi chi tiêu"
+          }
+        }
+      }
+    },
+    "intent.quickLog.unclear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I didn't get the amount. Say it like: coffee 35 thousand dong."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mình chưa rõ số tiền. Bạn nói lại nhé, ví dụ: cà phê ba mươi lăm nghìn."
+          }
+        }
+      }
+    },
+    "intent.speak.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the app and listens right away."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở app và nghe ngay."
+          }
+        }
+      }
+    },
+    "intent.speak.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speak an expense"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nói khoản chi"
           }
         }
       }

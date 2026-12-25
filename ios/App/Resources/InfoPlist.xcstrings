@@ -58,13 +58,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The microphone is used only while you hold the voice log button."
+            "value": "The microphone is used only while you log spending by voice."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Micro chỉ được dùng khi bạn giữ nút ghi bằng giọng nói."
+            "value": "Micro chỉ được dùng khi bạn đang ghi chi tiêu bằng giọng nói."
           }
         }
       }

@@ -4,6 +4,7 @@ import SwiftUI
 public struct RootView: View {
     @Bindable var model: AppModel
     @State private var showingLog = false
+    @State private var startsWithVoice = false
     @Environment(\.scenePhase) private var scenePhase
     /// Debug builds pass developer tools (the week 1 spike lab); shown at the end of Settings.
     let developerMenu: AnyView?
@@ -29,17 +30,26 @@ public struct RootView: View {
                 .tabItem { Label { Text(l: "tab.settings") } icon: { Image(systemName: "gearshape") } }
         }
         .sheet(isPresented: $showingLog) {
-            LogSheet(model: model)
+            LogSheet(model: model, startsWithVoice: startsWithVoice)
         }
+        .onChange(of: showingLog) { _, isShown in if !isShown { startsWithVoice = false } }
         #if os(iOS)
-        .fullScreenCover(isPresented: showingOnboarding) {
+        .fullScreenCover(isPresented: showingOnboarding, onDismiss: openVoiceIfAsked) {
             OnboardingView(model: model)
         }
         #endif
         .task { await model.start() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await model.refreshAutoLog() } }
+            openVoiceIfAsked()
         }
+        .onChange(of: VoiceRequest.shared.isWaiting, initial: true) { openVoiceIfAsked() }
+    }
+
+    /// The microphone works only once the app is on screen. An open log sheet stays as it is.
+    private func openVoiceIfAsked() {
+        guard scenePhase == .active, model.hasCompletedOnboarding, VoiceRequest.shared.take(), !showingLog else { return }
+        (startsWithVoice, showingLog) = (true, true)
     }
 }
 
