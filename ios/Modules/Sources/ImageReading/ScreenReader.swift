@@ -179,7 +179,9 @@ struct Screen {
         if rows.contains(where: \.hasForeignMoney) { doubts.insert(.unsure) }
         if !isDone, !isBooked, (bestRank ?? 9) > 1 || day == nil && !isReceipt { doubts.insert(.unsure) }
 
-        let received = all.first(ScreenWords.received)?.location ?? .max, spent = all.first(ScreenWords.spent)?.location ?? .max
+        // "Hoàn tiền 2.000đ" on a purchase is cashback, not money that came in.
+        let moved = text(rows.indices.filter { i in !figures.contains { $0.row == i && $0.role == .discount } })
+        let received = moved.first(ScreenWords.received)?.location ?? .max, spent = moved.first(ScreenWords.spent)?.location ?? .max
         let isIncome = sign.map { $0 == "+" } ?? (received < spent)
         let payee = value(after: isIncome ? ScreenWords.payer : ScreenWords.payee) ?? (isReceipt ? shopName : nil)
         return ImagePayment(id: ordered.first?.row ?? 0, direction: isIncome ? .received : .spent, money: isCertain ? choices[0] : nil,

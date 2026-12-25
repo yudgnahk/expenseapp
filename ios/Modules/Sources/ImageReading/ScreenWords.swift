@@ -72,5 +72,5 @@ enum ScreenWords {
 
     /// Rows at the top of a receipt that are not the shop's name.
     static let notShop = #"hoa don|phieu|bien lai|\bbill\b|receipt|invoice|dia chi|address|\b(?:dt|tel|sdt|mst|so|ban|ngay|thu ngan|quay|gio)\b"#
-        + #"|cam on|welcome|kinh chao|thank|www|http|\.vn|\.com"#
+        + #"|\b(?:gst|eftpos|chua|den han|don hang|gio hang|mua hang)\b|cam on|welcome|kinh chao|thank|www|http|\.vn|\.com"#
 }

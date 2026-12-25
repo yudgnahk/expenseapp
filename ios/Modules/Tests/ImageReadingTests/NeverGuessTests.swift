@@ -107,6 +107,7 @@ import Testing
         for label in ["Người nhận tiền", "Tài khoản nhận tiền"] {
             #expect(read([Self.done, Line(label, "NGUYEN VAN MAU"), Line("64.000đ")]).first?.direction == .spent, "\(label)")
         }
+        #expect(read([Self.done, Line("185.000đ"), Line("Hoàn tiền", "2.000đ")]).first?.direction == .spent)
     }
 
     @Test(arguments: [("35k", "85k"), ("1,5 triệu", "1,6 triệu")]) func shortNumbersThatDisagreeAskToo(_ one: String, _ other: String) {
