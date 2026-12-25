@@ -45,6 +45,16 @@ public struct TransactionRecord: AppRecord, Hashable {
     public var merchant: String?
     public var note: String?
     public var source: TransactionSource
+    /// Logged by itself but not certain: shown with a "check this" mark.
+    public var needsReview: Bool
+    /// The app whose notification this came from.
+    public var sourceApp: String?
+    public var cardLast4: String?
+    /// Set when this row is a second report of the same purchase; it is then left out of lists and totals.
+    public var mergedIntoId: UUID?
+    /// Fields the merge copied to the other row, comma separated, for undo.
+    public var mergeFilled: String?
+    public var possibleDuplicateOfId: UUID?
     public var createdAt: Date
     public var updatedAt: Date
     public var deletedAt: Date?
@@ -54,6 +64,7 @@ public struct TransactionRecord: AppRecord, Hashable {
                 occurredAt: Date = Date(), timeZone: TimeZone = .current,
                 categoryId: UUID? = nil, paymentMethodId: UUID? = nil,
                 merchant: String? = nil, note: String? = nil, source: TransactionSource = .manual,
+                needsReview: Bool = false, sourceApp: String? = nil, cardLast4: String? = nil,
                 now: Date = Date()) {
         self.id = id
         self.kind = kind
@@ -66,6 +77,9 @@ public struct TransactionRecord: AppRecord, Hashable {
         self.merchant = merchant
         self.note = note
         self.source = source
+        self.needsReview = needsReview
+        self.sourceApp = sourceApp
+        self.cardLast4 = cardLast4
         self.createdAt = now
         self.updatedAt = now
         self.deletedAt = nil
@@ -111,7 +125,17 @@ public struct PaymentMethodRecord: AppRecord, Hashable {
     public var createdAt: Date
     public var updatedAt: Date
     public var deletedAt: Date?
-    public var version: Int
+    public var version: Int = 1
+
+    public init(id: UUID = UUIDv7.make(), name: String, kind: PaymentMethodKind, last4: String? = nil, currency: String, now: Date) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.last4 = last4
+        self.currency = currency
+        self.createdAt = now
+        self.updatedAt = now
+    }
 }
 
 public struct AttachmentRecord: AppRecord, Hashable {

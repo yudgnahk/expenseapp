@@ -87,6 +87,14 @@ public struct CardStatement: Sendable, Hashable {
     public var minimum: Money?
     public var statementDate: CalendarDay?
     public var dueDate: CalendarDay
+
+    public init(last4: String?, balance: Money, minimum: Money?, statementDate: CalendarDay?, dueDate: CalendarDay) {
+        self.last4 = last4
+        self.balance = balance
+        self.minimum = minimum
+        self.statementDate = statementDate
+        self.dueDate = dueDate
+    }
 }
 
 /// Money that went out or came in.
@@ -99,12 +107,26 @@ public struct NotifiedTransaction: Sendable, Hashable {
     public var note: String?
     public var last4: String?
     public var occurredAt: Date
+
+    public init(direction: Direction, money: Money, merchant: String? = nil, note: String? = nil, last4: String? = nil, occurredAt: Date) {
+        self.direction = direction
+        self.money = money
+        self.merchant = merchant
+        self.note = note
+        self.last4 = last4
+        self.occurredAt = occurredAt
+    }
 }
 
 /// Money paid towards a credit card. It is not spending: the purchases were already counted.
 public struct CardPayment: Sendable, Hashable {
     public var last4: String?
     public var money: Money
+
+    public init(last4: String?, money: Money) {
+        self.last4 = last4
+        self.money = money
+    }
 }
 
 public enum NotificationReading: Sendable, Hashable {
