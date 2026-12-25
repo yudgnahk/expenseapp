@@ -30,9 +30,13 @@ struct HistoryList: View {
                     Text(month.start, format: .dateTime.month(.wide).year())
                 }
             }
-            if page?.hasMore == true {
-                // A new id per page, so that `onAppear` runs again for the next one.
-                ProgressView().frame(maxWidth: .infinity).id(limit).onAppear { limit += Self.pageSize }
+            if let page, page.hasMore {
+                // Both come from the loaded page: `onAppear` runs again for each new page, and
+                // running twice for the same one changes nothing.
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .id(page.transactions.count)
+                    .onAppear { limit = page.transactions.count + Self.pageSize }
             }
         }
         .overlay {

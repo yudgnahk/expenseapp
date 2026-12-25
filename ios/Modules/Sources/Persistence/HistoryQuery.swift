@@ -9,10 +9,16 @@ public struct HistoryQuery: Sendable, Hashable {
         case only(UUID)
     }
 
-    /// Every word must match. Accents are ignored, so "ca phe" finds "cà phê".
-    public var text = ""
-    /// Amounts read from `text` ("35k"). A word with a digit also matches a transaction of that amount.
-    public var amounts: [Money] = []
+    /// "35 nghìn" in the search text: finds that amount, or the same words in a note.
+    struct AmountTerm: Sendable, Hashable {
+        let text: String
+        var amounts: Set<Money>
+    }
+
+    /// What the user typed; set with `search(for:amounts:)`.
+    public private(set) var text = ""
+    private(set) var words: [String] = []
+    private(set) var amountTerms: [AmountTerm] = []
     public var kind: TransactionKind?
     public var category: CategoryChoice = .any
     /// From `start` up to, but not including, `end`.
@@ -21,6 +27,37 @@ public struct HistoryQuery: Sendable, Hashable {
     public var needsReviewOnly = false
 
     public init() {}
+
+    /// Every word and every amount in `text` must match. Accents are ignored, so "ca phe" finds "cà phê".
+    ///
+    /// `amounts` are the amounts read from `text` with their UTF-16 ranges. One range may come
+    /// several times: a plain "4.50" can be dollars or euros.
+    public mutating func search(for text: String, amounts: [(range: NSRange, money: Money)] = []) {
+        self.text = text
+        amountTerms = []
+        let whole = text as NSString
+        var taken = IndexSet()
+        // Longest first: when readings overlap, "35 nghìn" wins over "35".
+        let byRange = Dictionary(grouping: amounts, by: \.range).sorted {
+            ($0.key.length, $1.key.location) > ($1.key.length, $0.key.location)
+        }
+        for (range, found) in byRange {
+            guard let span = Range(range), !span.isEmpty, whole.length >= span.upperBound,
+                  !taken.intersects(integersIn: span),
+                  // Not a part of a longer word: the 7 of "7-eleven" is no amount.
+                  Self.isSpace(whole, span.lowerBound - 1), Self.isSpace(whole, span.upperBound) else { continue }
+            taken.insert(integersIn: span)
+            amountTerms.append(AmountTerm(text: searchFolded(whole.substring(with: range)), amounts: Set(found.map(\.money))))
+        }
+        let rest = NSMutableString(string: text)
+        for span in taken.rangeView { rest.replaceCharacters(in: NSRange(span), with: String(repeating: " ", count: span.count)) }
+        words = searchFolded(rest as String).split(whereSeparator: \.isWhitespace).map(String.init)
+    }
+
+    private static func isSpace(_ text: NSString, _ index: Int) -> Bool {
+        guard index >= 0, index < text.length else { return true }
+        return Unicode.Scalar(text.character(at: index)).map(CharacterSet.whitespacesAndNewlines.contains) ?? false
+    }
 }
 
 /// The newest matches, and totals over every match, also those not loaded yet.
@@ -120,7 +157,7 @@ extension TransactionStore {
 
         var page = HistoryPage()
         let matcher = TextMatcher(query, categoryNames: categoryNames)
-        if matcher.words.isEmpty {
+        if matcher.matchesAll {
             page.transactions = try newestFirst.limit(limit).fetchAll(db)
             let sums = request
                 .select(Column("kind"), Column("currency"), count(Column("id")).forKey("n"), sum(Column("amount_minor")).forKey("total"))
@@ -155,15 +192,17 @@ extension HistoryPage {
 
 private struct TextMatcher {
     let words: [String]
-    let amounts: [Money]
+    let amountTerms: [HistoryQuery.AmountTerm]
     /// By id as stored.
     let categoryNames: [String: String]
 
     init(_ query: HistoryQuery, categoryNames: [UUID: String]) {
-        words = searchFolded(query.text).split(whereSeparator: \.isWhitespace).map(String.init)
-        amounts = query.amounts
+        words = query.words
+        amountTerms = query.amountTerms
         self.categoryNames = Dictionary(uniqueKeysWithValues: categoryNames.map { ($0.key.databaseText, searchFolded($0.value)) })
     }
+
+    var matchesAll: Bool { words.isEmpty && amountTerms.isEmpty }
 
     func matches(_ row: Row) -> Bool {
         let texts: [String?] = [row["note"], row["merchant"], row["source_app"], row["card_last4"]]
@@ -171,9 +210,9 @@ private struct TextMatcher {
         let category = (row["category_id"] as String?).flatMap { categoryNames[$0] } ?? ""
         let minor: Int64 = row["amount_minor"]
         let currency: String = row["currency"]
-        let hasAmount = amounts.contains { $0.minor == minor && $0.currency.code == currency }
-        return words.allSatisfy { word in
-            own.contains(word) || category.contains(word) || (hasAmount && word.contains(where: \.isNumber))
-        }
+        return words.allSatisfy { own.contains($0) || category.contains($0) }
+            && amountTerms.allSatisfy { term in
+                own.contains(term.text) || term.amounts.contains { $0.minor == minor && $0.currency.code == currency }
+            }
     }
 }
