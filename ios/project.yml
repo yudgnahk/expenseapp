@@ -140,6 +140,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.expenseapp.uitests
         GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
 
 schemes:
   ExpenseApp:
