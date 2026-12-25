@@ -1,0 +1,22 @@
+name: voice-probe
+on:
+  push:
+    branches: ["scratch/voice-probe"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Speak and read back
+        run: |
+          sw_vers; say -v '?' | grep vi_VN || echo "::notice title=Voice probe::no vi_VN voice listed"
+          mkdir -p "$RUNNER_TEMP/v"; i=10
+          while IFS= read -r line; do
+            say -v Linh -o "$RUNNER_TEMP/v/$i.aiff" "$line"; printf '%s' "$line" > "$RUNNER_TEMP/v/$i.aiff.txt"; i=$((i+1))
+          done < .github/probe/phrases.txt
+          ls -la "$RUNNER_TEMP/v"
+          swiftc -swift-version 6 -parse-as-library -target arm64-apple-macos26.0 .github/probe/probe.swift -o "$RUNNER_TEMP/probe"
+          "$RUNNER_TEMP/probe" "$RUNNER_TEMP"/v/*.aiff
