@@ -51,7 +51,12 @@ tối đa 10 App ID mới trong 7 ngày. Bản có widget dùng 2 App ID (app v�
    nâng cao, ví dụ thêm đuôi tên bạn tự nghĩ. Ghi lại Bundle ID đó và lần sau dùng đúng nó.
 4. Trong phần tuỳ chọn nâng cao (Advanced Options), **đừng** chọn **Remove App Extensions**: chọn mục này thì app
    không có widget. Chỉ dùng nó khi cài bị lỗi vì widget (extension). App và số liệu đã ghi vẫn như cũ.
+   Có thể dùng file `ExpenseApp-sideload-no-widgets.ipa` thay cho cách này: cùng app đó, bỏ sẵn widget.
 5. Chờ đến khi Sideloadly báo xong.
+
+**Không cài bản .ipa cũ đè lên bản mới.** Từ bản có ngân sách và khoản định kỳ, app có thêm bảng dữ liệu. Các bản làm
+trước đó không biết những bảng này và sẽ xoá hết khoản đã ghi khi mở. Cài bản mới đè lên bản cũ thì dữ liệu vẫn còn.
+Muốn chắc hơn, vào **Cài đặt** trong app xuất file CSV trước khi cài.
 
 ## 5. Mở app lần đầu trên iPhone
 

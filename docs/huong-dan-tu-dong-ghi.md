@@ -42,7 +42,8 @@ Nếu không chọn được Lời nhắc, chọn một app nhắn tin và nhờ
 ### Khi cài đè lên bản cũ
 
 Bản này cùng Bundle ID với bản thử tuần 1. Ký bằng cùng Apple ID và cùng Bundle ID thì iPhone ghi đè
-bản cũ và giữ dữ liệu trong app; đừng xoá app trước, vì xoá là mất dữ liệu. Hai hành động "Spike: ..."
+bản cũ và giữ dữ liệu trong app; đừng xoá app trước, vì xoá là mất dữ liệu,
+và đừng cài bản cũ hơn đè lên bản mới, vì bản cũ có thể xoá dữ liệu. Hai hành động "Spike: ..."
 vẫn còn, nhưng chúng chỉ ghi vào màn thử: muốn tự ghi chi tiêu thì đổi sang hành động **Ghi thông báo**.
 
 ## 2. Bật tự động cho thông báo và Apple Pay thật

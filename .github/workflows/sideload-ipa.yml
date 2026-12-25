@@ -86,11 +86,21 @@ jobs:
           (cd "$out" && zip -qry ExpenseApp-sideload.ipa Payload)
           echo "path=$out/ExpenseApp-sideload.ipa" >> "$GITHUB_OUTPUT"
           echo "app=$out/Payload/ExpenseApp.app" >> "$GITHUB_OUTPUT"
+          # The same app without its widgets, for when a free Apple ID can't install or run them. It asks for no entitlement.
+          plain="$RUNNER_TEMP/plain"
+          mkdir -p "$plain/Payload"
+          cp -R "$app" "$plain/Payload/"
+          rm -r "$plain/Payload/ExpenseApp.app/PlugIns"
+          codesign --force --sign - --timestamp=none "$plain/Payload/ExpenseApp.app"
+          (cd "$plain" && zip -qry ExpenseApp-sideload-no-widgets.ipa Payload)
+          echo "plain=$plain/ExpenseApp-sideload-no-widgets.ipa" >> "$GITHUB_OUTPUT"
+          echo "plain_app=$plain/Payload/ExpenseApp.app" >> "$GITHUB_OUTPUT"
 
       - name: Check what is inside
         env:
           APP: ${{ steps.ipa.outputs.app }}
           IPA: ${{ steps.ipa.outputs.path }}
+          PLAIN: ${{ steps.ipa.outputs.plain_app }}
         run: |
           set -euo pipefail
           {
@@ -146,10 +156,22 @@ jobs:
             plutil -convert json -o - "$RUNNER_TEMP/ents.plist" | tee /dev/stderr \
               | jq -e --arg g "$WIDGET_GROUP" '. == {"com.apple.security.application-groups": [$g]}' >/dev/null
           done
+          # The build without widgets: the same program, no extension and no entitlement.
+          codesign --verify --strict "$PLAIN"
+          test ! -e "$PLAIN/PlugIns"
+          test "$(codesign -d --entitlements - --xml "$PLAIN" 2>/dev/null | grep -c 'application-groups' || true)" -eq 0
+          cmp "$PLAIN/Info.plist" "$APP/Info.plist"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ExpenseApp-sideload-ipa
           path: ${{ steps.ipa.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExpenseApp-sideload-ipa-no-widgets
+          path: ${{ steps.ipa.outputs.plain }}
           if-no-files-found: error
           retention-days: 14
