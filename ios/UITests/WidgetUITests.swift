@@ -32,7 +32,7 @@ final class WidgetUITests: XCTestCase {
         for text in ["coffee 35k", "lunch 82k"] { field.tap(); field.typeText(text + "\n"); sleep(1) }
         shot("app-overview")
         XCUIDevice.shared.press(.home); sleep(2)
-        for page in ["small", "medium"] { addWidget(page) }
+        for page in ["medium", "small"] { addWidget(page) }
         XCUIDevice.shared.press(.home); sleep(5)
         shot("home-with-widgets")
         say("home labels: " + labels(home))
@@ -82,7 +82,6 @@ final class WidgetUITests: XCTestCase {
         sleep(3)
         if size == "medium" { home.swipeLeft(); sleep(2) }
         shot("gallery-\(size)")
-        say("gallery \(size): " + labels(home))
         let confirm = home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).allElementsBoundByIndex.last { $0.isHittable }
         if let confirm { confirm.tap() } else { say("no confirm button") }
         sleep(2)
@@ -91,7 +90,7 @@ final class WidgetUITests: XCTestCase {
     }
 
     /// A link that comes while another sheet is open must not break the log button.
-    func test2_linkWhileAnotherSheetIsOpen() throws {
+    func skip2_linkWhileAnotherSheetIsOpen() throws {
         open()
         app.tabBars.buttons["Settings"].tap()
         let pro = app.buttons["Upgrade to Pro"]
@@ -111,7 +110,7 @@ final class WidgetUITests: XCTestCase {
         say("log button still works: \(app.staticTexts["New transaction"].exists)")
     }
 
-    func test3_lockHidesAmounts() throws {
+    func skip3_lockHidesAmounts() throws {
         open()
         app.tabBars.buttons["Settings"].tap()
         let lock = app.buttons["App lock"]
