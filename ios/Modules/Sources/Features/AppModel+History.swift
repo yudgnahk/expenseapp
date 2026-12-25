@@ -51,6 +51,17 @@ extension AppModel {
         }
     }
 
+    /// Calls `onChange` with every expense in the interval now and after every change, until the calling task is cancelled.
+    func watchSpending(in interval: DateInterval, onChange: ([SpendingEntry]) -> Void) async {
+        do {
+            for try await entries in store.observeSpending(in: interval) { onChange(entries) }
+        } catch is CancellationError {
+            // The view went away or the months changed.
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
     /// Currencies the user has transactions in, the main one first.
     func usedCurrencies() async -> [String] {
         mainFirst((try? await store.currencies()) ?? [])
@@ -63,7 +74,14 @@ extension AppModel {
             .joined(separator: " · ")
     }
 
-    private func mainFirst(_ codes: [String]) -> [String] {
+    func mainFirst(_ codes: [String]) -> [String] {
         codes.filter { $0 == primaryCurrency.code } + codes.filter { $0 != primaryCurrency.code }
+    }
+}
+
+extension Money {
+    /// "135K" or "135 N": for places too small for the full amount.
+    var compactText: String {
+        decimal.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)))
     }
 }
