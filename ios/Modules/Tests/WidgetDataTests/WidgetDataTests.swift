@@ -200,5 +200,10 @@ private final class MemoryPlace: SharedPlace, @unchecked Sendable {
         inbox.pending = LogLink()
         #expect(inbox.take() == LogLink())
         #expect(inbox.take() == nil)
+        // Tapped, then left at the lock screen: hours later the form must not open by itself.
+        inbox.pending = LogLink()
+        #expect(inbox.hasFresh())
+        #expect(!inbox.hasFresh(now: Date().addingTimeInterval(3_600)))
+        #expect(inbox.pending == nil)
     }
 }
