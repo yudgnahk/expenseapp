@@ -177,9 +177,13 @@ public struct AutoLogger: Sendable {
         if case .merge = verdict {
             // Joined to another report already.
         } else if let paid = try RecurringStore.paidByHand(new, db) {
-            // The user marked a bill paid, and this is the bank's report of it.
-            near.append(paid.entry)
-            verdict = paid.isAlike ? .merge(into: paid.entry.id) : .possible(of: paid.entry.id)
+            // The user marked a bill paid, and this may be the bank's report of it.
+            if paid.isAlike {
+                near.append(paid.entry)
+                verdict = .merge(into: paid.entry.id)
+            } else if verdict == .separate {
+                verdict = .possible(of: paid.entry.id)
+            }
         }
         switch verdict {
         case .separate:

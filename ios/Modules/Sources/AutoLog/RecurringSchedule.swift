@@ -32,7 +32,8 @@ struct RecurringSchedule {
         return index
     }
 
-    /// The days on which an entry can pay for this due day: a little early, or late until the next one can be paid.
+    /// The days on which the app itself takes an entry as paying for this due day: a little early, or late until the
+    /// next one can be paid. The user may pick one from outside it.
     func window(_ index: Int) -> Range<CalendarDay>? {
         guard let due = dueDay(index), let from = due.adding(days: -lead) else { return nil }
         let end = dueDay(index + 1)?.adding(days: -lead) ?? CalendarDay(year: 2099, month: 12, day: 31) ?? due
