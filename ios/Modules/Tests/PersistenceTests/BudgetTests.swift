@@ -170,7 +170,9 @@ import Testing
         #expect(before[0].count == 2)
         _ = try AppDatabase(queue)
         #expect(try contents(queue) == before)
-        #expect(try queue.read { try $0.tableExists("budgets") })
+        for table in ["budgets", "recurring_items", "recurring_payments"] {
+            #expect(try queue.read { try $0.tableExists(table) })
+        }
     }
 
     @Test func aBuildWithoutTheNewestMigrationKeepsThemToo() throws {
