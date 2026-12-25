@@ -54,7 +54,8 @@ struct LogNotificationIntent: AppIntent {
         ShortcutConnection.notifications.markRun(hadText: !incoming.text.isEmpty)
         let database = try AppDatabase.makeShared(appGroupID: AppConfig.appGroupID)
         let logged = try await AutoLogger(database: database).log(incoming)
-        if logged?.statementId != nil {
+        // A payment may settle a recurring bill, and its reminder must stop.
+        if logged?.statementId != nil || logged?.transactionId != nil {
             try? await CardReminderScheduler.refresh(database: database)
         }
         return .result()
@@ -90,6 +91,7 @@ struct LogApplePayIntent: AppIntent {
             await ShortcutConnection.askForApplePayAmount(merchant: merchant)
         case .logged:
             ShortcutConnection.applePay.markRun()
+            try? await CardReminderScheduler.refresh(database: database)
         }
         return .result()
     }

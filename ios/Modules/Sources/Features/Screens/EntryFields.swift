@@ -9,25 +9,31 @@ struct EntryFields: View {
     @Binding var isTypingAmount: Bool
     /// The shop, for entries that can have one. Typed entries use the note.
     var showsMerchant = false
+    /// Off where only an expense makes sense.
+    var canChangeKind = true
     /// Suggested for a new wallet, so later payments with this card find it.
     var cardLast4: String?
 
     private enum Field { case merchant, note }
     @FocusState private var focus: Field?
     @State private var addingWallet = false
-    @Environment(\.locale) private var locale
 
     var body: some View {
         Section {
-            Picker(selection: Binding(get: { draft.kind }, set: { draft.setKind($0) })) {
-                Text(l: "entry.expense").tag(TransactionKind.expense)
-                Text(l: "entry.income").tag(TransactionKind.income)
-                if draft.kind == .transfer { Text(l: "entry.transfer").tag(TransactionKind.transfer) }
-            } label: {
-                Text(l: "entry.kind")
+            if canChangeKind {
+                Picker(selection: Binding(get: { draft.kind }, set: { draft.setKind($0) })) {
+                    Text(l: "entry.expense").tag(TransactionKind.expense)
+                    Text(l: "entry.income").tag(TransactionKind.income)
+                    if draft.kind == .transfer { Text(l: "entry.transfer").tag(TransactionKind.transfer) }
+                } label: {
+                    Text(l: "entry.kind")
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
-            amountRow
+            AmountRow(amount: $draft.amount) {
+                focus = nil
+                isTypingAmount = true
+            }
         }
         let categories = model.categories.filter { $0.kind == draft.kind }
         if !categories.isEmpty {
@@ -56,43 +62,6 @@ struct EntryFields: View {
         }
     }
 
-    private var amountRow: some View {
-        HStack {
-            Button {
-                focus = nil
-                isTypingAmount = true
-            } label: {
-                Text(draft.amount.text(locale: locale))
-                    .font(.largeTitle.weight(.semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .foregroundStyle(draft.amount.money == nil ? .secondary : .primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(l: "entry.amount"))
-            .accessibilityValue(Text(draft.amount.money?.formatted() ?? "0"))
-            Menu {
-                Picker(selection: Binding(get: { draft.amount.currency }, set: { draft.amount.setCurrency($0) })) {
-                    ForEach(currencies, id: \.self) { Text(verbatim: $0.code).tag($0) }
-                } label: {
-                    Text(l: "entry.currency")
-                }
-            } label: {
-                Text(verbatim: draft.amount.currency.code)
-            }
-            .accessibilityLabel(Text(l: "entry.currency"))
-        }
-    }
-
-    /// The choices in Settings, and the entry's own currency when it is another one.
-    private var currencies: [Currency] {
-        let known = ["VND", "USD", "NZD", "AUD", "EUR"].compactMap(Currency.init(code:))
-        return known.contains(draft.amount.currency) ? known : known + [draft.amount.currency]
-    }
-
     private var walletRow: some View {
         LabeledContent {
             Menu {
@@ -118,6 +87,53 @@ struct EntryFields: View {
         } label: {
             Text(l: "entry.wallet")
         }
+    }
+}
+
+/// The amount, which opens the keypad, and its currency.
+struct AmountRow: View {
+    @Binding var amount: AmountInput
+    /// Off where the currency of something saved can't change.
+    var canChangeCurrency = true
+    let onTap: () -> Void
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        HStack {
+            Button(action: onTap) {
+                Text(amount.text(locale: locale))
+                    .font(.largeTitle.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .foregroundStyle(amount.money == nil ? .secondary : .primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(l: "entry.amount"))
+            .accessibilityValue(Text(amount.money?.formatted() ?? "0"))
+            if canChangeCurrency {
+                Menu {
+                    Picker(selection: Binding(get: { amount.currency }, set: { amount.setCurrency($0) })) {
+                        ForEach(currencies, id: \.self) { Text(verbatim: $0.code).tag($0) }
+                    } label: {
+                        Text(l: "entry.currency")
+                    }
+                } label: {
+                    Text(verbatim: amount.currency.code)
+                }
+                .accessibilityLabel(Text(l: "entry.currency"))
+            } else {
+                Text(verbatim: amount.currency.code).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// The choices in Settings, and the amount's own currency when it is another one.
+    private var currencies: [Currency] {
+        let known = ["VND", "USD", "NZD", "AUD", "EUR"].compactMap(Currency.init(code:))
+        return known.contains(amount.currency) ? known : known + [amount.currency]
     }
 }
 

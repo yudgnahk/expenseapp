@@ -30,9 +30,11 @@ extension AppModel {
 
     /// When the app comes to the front: finish reading what arrived in the background, and set the reminders again.
     func refreshAutoLog() async {
+        refreshBudgets()
         guard let autoLogger else { return }
         await attempt { try await autoLogger.processPending() }
         await scheduleReminders()
+        await refreshRecurring()
     }
 
     func scheduleReminders() async {

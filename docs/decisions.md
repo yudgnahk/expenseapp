@@ -23,6 +23,11 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | A category given to a shop is remembered on the phone (`merchant_rules`) and used for its later entries and its saved ones without a category. The edit screen has a switch for it, on by default | Auto-logged entries arrive without a category. Entries the user sorted by hand are never changed. |
 | 2026-12-25 | The app lock is optional: Face ID with a 6-digit PIN behind it, or the PIN alone. Forgetting the PIN is solved with the iPhone's passcode. It hides the screens and does not encrypt the database | Auto-logging has to keep writing while the app is locked. The PIN is stored as a salted PBKDF2 hash in the Keychain, for this device only. |
 | 2026-12-25 | CSV has fixed English headers and one row per entry, with the entry's id. Import adds what is missing, brings back what was deleted and never changes an entry that is still in the app. Dates and amounts that can be read two ways are reported, not guessed | The same file can be imported twice, on any phone and in any language, without duplicates. No migration. |
+| 2026-12-25 | A budget is monthly, in one currency, for one category or for all spending. Changing it applies from this month on; earlier months keep their amount | Past months, and what they left over, must not change when the amount does. |
+| 2026-12-25 | A budget can add what the month before left over. Spending too much does not make the next month smaller | Easier to understand. It is a switch per budget, off by default. |
+| 2026-12-25 | Debug builds no longer erase the database when its schema is unknown (`eraseDatabaseOnSchemaChange`) | The owner uses Debug builds with real entries. Installing an older branch would have erased them. |
+| 2026-12-25 | A recurring cost never becomes an entry by itself. An entry pays for a due day, found by the same amount, the item's name and a date nearby, or picked by the user | Logging it on the due day and again from the bank's report would count it twice, and an unpaid bill would look paid. |
+| 2026-12-25 | A bank report within 3 days of a bill the user marked paid is joined to it when it names the item, and otherwise asks | Same rule as other duplicates: join on good evidence, undo possible, ask when unsure. |
 
 ## Open risks
 
