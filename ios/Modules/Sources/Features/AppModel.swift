@@ -12,7 +12,7 @@ import Persistence
 @Observable
 public final class AppModel {
     public private(set) var recent: [TransactionRecord] = []
-    public private(set) var categories: [CategoryRecord] = []
+    public internal(set) var categories: [CategoryRecord] = []
     /// The user's wallets, cards and accounts.
     public internal(set) var paymentMethods: [PaymentMethodRecord] = []
     public private(set) var monthTotals: [String: Int64] = [:]
