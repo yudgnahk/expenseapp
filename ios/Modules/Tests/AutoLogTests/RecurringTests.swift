@@ -22,8 +22,8 @@ extension Phone {
 
     @discardableResult
     func spend(_ minor: Int64, _ note: String, on date: String) async throws -> TransactionRecord {
-        let entry = TransactionRecord(money: Money(minor: minor, currency: .vnd), occurredAt: day(date).date(hour: 12, in: Self.zone) ?? Self.now,
-                                      note: note, now: Self.now)
+        let entry = TransactionRecord(money: Money(minor: minor, currency: .vnd),
+                                      occurredAt: day(date).date(hour: 12, in: Self.zone) ?? Self.now, note: note, now: Self.now)
         try await store.add([entry])
         return entry
     }
@@ -112,7 +112,7 @@ private let rentReport = "TK xxx7788 GD: -5,000,000VND. SD: 1,000,000VND. ND: CH
         _ = try await phone.item("Netflix", 260_000)
         let entry = try await phone.spend(260_000, "NETFLIX.COM", on: "2027-01-02")
         #expect(try await phone.settled().map(\.next) == [day("2027-01-05"), day("2027-01-05")])
-        #expect(try await phone.recurring.candidates(for: one, due: day("2027-01-05")).map(\.id) == [entry.id])
+        #expect(try await phone.recurring.candidates(for: one, due: day("2027-01-05"), now: Phone.now).map(\.id) == [entry.id])
         #expect(try await phone.recurring.pay(one.id, due: day("2027-01-05"), with: entry.id))
         // One entry pays once.
         #expect(try await phone.recurring.pay(one.id, due: day("2027-02-05"), with: entry.id) == false)
@@ -125,12 +125,13 @@ private let rentReport = "TK xxx7788 GD: -5,000,000VND. SD: 1,000,000VND. ND: CH
         let same = try await phone.spend(437_000, "EVN tien dien", on: "2027-01-01")
         try await phone.spend(35_000, "cà phê", on: "2027-01-01")
         #expect(try await phone.settled().first?.next == day("2027-01-05"))
-        #expect(try await phone.recurring.candidates(for: bill, due: day("2027-01-05")).map(\.id) == [same.id])
+        #expect(try await phone.recurring.candidates(for: bill, due: day("2027-01-05"), now: Phone.now).map(\.id) == [same.id])
     }
 
-    private func markPaid(_ phone: Phone, _ item: RecurringItemRecord) async throws -> TransactionRecord {
-        let entry = TransactionRecord(money: Money(minor: item.amountMinor, currency: .vnd), occurredAt: Phone.now, note: item.name, now: Phone.now)
-        try await phone.recurring.pay(item.id, due: day("2027-01-05"), logging: entry, now: Phone.now)
+    private func markPaid(_ phone: Phone, _ item: RecurringItemRecord, from wallet: UUID? = nil) async throws -> TransactionRecord {
+        let entry = TransactionRecord(money: Money(minor: item.amountMinor, currency: .vnd), occurredAt: Phone.now,
+                                      paymentMethodId: wallet, note: item.name, now: Phone.now)
+        #expect(try await phone.recurring.pay(item.id, due: day("2027-01-05"), logging: entry, now: Phone.now))
         return entry
     }
 
@@ -150,7 +151,8 @@ private let rentReport = "TK xxx7788 GD: -5,000,000VND. SD: 1,000,000VND. ND: CH
     @Test func typedAsTextFirstThenTheBankReportsIt() async throws {
         let phone = try Phone()
         _ = try await phone.item()
-        let entry = TransactionRecord(money: Money(minor: 5_000_000, currency: .vnd), occurredAt: Phone.now, note: "tiền nhà", source: .text, now: Phone.now)
+        let entry = TransactionRecord(money: Money(minor: 5_000_000, currency: .vnd), occurredAt: Phone.now,
+                                      note: "tiền nhà", source: .text, now: Phone.now)
         try await phone.store.add([entry])
         #expect(try await phone.settled().first?.next == day("2027-02-05"))
         try await phone.notify(rentReport, app: bank, after: 86_400)
@@ -205,6 +207,89 @@ private let rentReport = "TK xxx7788 GD: -5,000,000VND. SD: 1,000,000VND. ND: CH
         #expect(try await phone.settled().first?.next == day("2027-02-05"))
         // Skipping logs nothing.
         #expect(try await phone.transactions().count == 1)
+    }
+
+    @Test func aRejectedEntryIsNotPickedAgainButTheRealOneIs() async throws {
+        let phone = try Phone()
+        let rent = try await phone.item()
+        let wrong = try await phone.spend(5_000_000, "tiền nhà cho em", on: "2026-12-30")
+        #expect(try await phone.settled().first?.next == day("2027-02-05"))
+        try await phone.recurring.reopen(rent.id, due: day("2027-01-05"))
+        #expect(try await phone.settled().first?.next == day("2027-01-05"))
+        try await phone.notify(rentReport, app: bank)
+        #expect(try await phone.settled().first?.next == day("2027-02-05"))
+        let paid = try #require(try await phone.recurring.payments(of: rent.id).first?.transaction)
+        #expect(paid.id != wrong.id)
+    }
+
+    @Test func aSkipThatIsUndoneCanStillBePaidByTheBank() async throws {
+        let phone = try Phone()
+        let rent = try await phone.item()
+        try await phone.recurring.skip(rent.id, due: day("2027-01-05"))
+        try await phone.recurring.reopen(rent.id, due: day("2027-01-05"))
+        try await phone.notify(rentReport, app: bank)
+        #expect(try await phone.settled().first?.next == day("2027-02-05"))
+    }
+
+    @Test func aBillPaidWeeksLateOrEarlyIsOffered() async throws {
+        let phone = try Phone()
+        let rent = try await phone.item(start: "2026-12-05")
+        let late = try await phone.spend(5_000_000, "tiền nhà", on: "2026-12-28")
+        // Taken for January, because it is nearer.
+        #expect(try await phone.settled().first?.overdue == [day("2026-12-05")])
+        let offered = try await phone.recurring.candidates(for: rent, due: day("2026-12-05"), now: Phone.now)
+        #expect(offered.map(\.id) == [late.id])
+        #expect(offered.first?.paidDay == day("2027-01-05"))
+        // The user moves it back to December.
+        #expect(try await phone.recurring.pay(rent.id, due: day("2026-12-05"), with: late.id, now: Phone.now))
+        let status = try #require(try await phone.settled().first)
+        #expect(status.overdue.isEmpty)
+        #expect(status.next == day("2027-01-05"))
+
+        let gym = try await phone.item("Gym", 700_000, start: "2027-01-20")
+        let early = try await phone.spend(700_000, "chuyển khoản", on: "2027-01-02")
+        #expect(try await phone.recurring.candidates(for: gym, due: day("2027-01-20"), now: Phone.now).map(\.id) == [early.id])
+    }
+
+    @Test func aFormLeftOpenDoesNotLogABillTheBankHasPaid() async throws {
+        let phone = try Phone()
+        let rent = try await phone.item()
+        try await phone.notify(rentReport, app: bank)
+        #expect(try await phone.settled().first?.next == day("2027-02-05"))
+        let entry = TransactionRecord(money: Money(minor: 5_000_000, currency: .vnd), occurredAt: Phone.now, now: Phone.now)
+        #expect(try await phone.recurring.pay(rent.id, due: day("2027-01-05"), logging: entry, now: Phone.now) == false)
+        #expect(try await phone.total() == 5_000_000)
+    }
+
+    @Test func anItemAddedAgainFindsItsPayment() async throws {
+        let phone = try Phone()
+        let old = try await phone.item()
+        try await phone.notify(rentReport, app: bank)
+        _ = try await phone.settled()
+        try await phone.recurring.delete(old.id)
+        _ = try await phone.item()
+        #expect(try await phone.settled().first?.next == day("2027-02-05"))
+    }
+
+    @Test func aBetterDuplicateIsNotReplacedByABill() async throws {
+        let phone = try Phone()
+        let internet = try await phone.item("Internet", 200_000)
+        _ = try await markPaid(phone, internet)
+        let dinner = TransactionRecord(money: Money(minor: 200_000, currency: .vnd), occurredAt: Phone.now.addingTimeInterval(86_400),
+                                       note: "ăn tối", source: .text, now: Phone.now.addingTimeInterval(86_400))
+        try await phone.store.add([dinner])
+        try await phone.notify("TK xxx7788 GD: -200,000VND. SD: 1,000,000VND", app: bank, after: 86_460)
+        #expect(try await phone.transactions().compactMap(\.possibleDuplicateOfId) == [dinner.id])
+    }
+
+    @Test func aBillPaidInCashIsNotJoinedToATransfer() async throws {
+        let phone = try Phone()
+        let cash = PaymentMethodRecord(name: "Tiền mặt", kind: .cash, currency: "VND", now: Phone.now)
+        try await phone.store.save(cash)
+        let entry = try await markPaid(phone, try await phone.item(), from: cash.id)
+        try await phone.notify(rentReport, app: bank, after: 86_400)
+        // The app asks instead.
+        #expect(try await phone.transactions().compactMap(\.possibleDuplicateOfId) == [entry.id])
     }
 
     @Test func aDeletedItemKeepsItsEntries() async throws {

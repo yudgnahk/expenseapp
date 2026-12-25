@@ -218,6 +218,7 @@ extension AppDatabase {
                 t.column("due_day", .text).notNull()
                 // paid, skipped, or unmatched
                 t.column("state", .text).notNull()
+                // The entry that paid it. For unmatched: the one the user said was another payment.
                 t.column("transaction_id", .text).references("transactions", onDelete: .setNull)
                 addSyncColumns(t)
             }
@@ -225,7 +226,7 @@ extension AppDatabase {
                           condition: Column("deleted_at") == nil)
             // One entry pays for one due day.
             try db.create(indexOn: "recurring_payments", columns: ["transaction_id"], options: .unique,
-                          condition: Column("deleted_at") == nil && Column("transaction_id") != nil)
+                          condition: Column("deleted_at") == nil && Column("state") == "paid")
         }
 
         return migrator

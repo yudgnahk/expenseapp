@@ -34,7 +34,8 @@ extension RecurringStore {
                                          count: RecurringReminderPlan.ahead)
                     return open.flatMap { due in
                         Set([before, 0]).compactMap { days in
-                            guard let at = due.adding(days: -days)?.date(hour: ReminderPlan.hour, in: timeZone), at > now else { return nil }
+                            guard let at = due.adding(days: -days)?.date(hour: ReminderPlan.hour, in: timeZone),
+                                  at > now else { return nil }
                             return RecurringReminder(id: RecurringReminderPlan.idPrefix(item.id, due) + "\(days)", fireAt: at,
                                                      daysLeft: days, item: item)
                         }

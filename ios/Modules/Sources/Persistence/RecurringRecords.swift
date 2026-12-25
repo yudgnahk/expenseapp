@@ -56,7 +56,7 @@ public struct RecurringPaymentRecord: AppRecord, Hashable {
         /// `transactionId` is the entry that paid it.
         case paid
         case skipped
-        /// Still open. The user said the entry the app picked was another one, so the app does not pick again.
+        /// Still open. The user said `transactionId` was another payment, so the app does not pick that one again.
         case unmatched
     }
 
