@@ -87,7 +87,12 @@ struct SpokenTextCase: Decodable, CustomTestStringConvertible, Sendable {
         let description: String
         let currency: String
         let minor: Int64
-        let days_ago: Int?
+        let daysAgo: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case description, currency, minor
+            case daysAgo = "days_ago"
+        }
     }
     let input: String
     let ok: Bool
@@ -106,7 +111,7 @@ struct SpokenTextCase: Decodable, CustomTestStringConvertible, Sendable {
     func parsesSpokenText(_ c: SpokenTextCase) {
         let got = SpokenTextParser.parse(c.input, defaultCurrency: .vnd)?.map {
             SpokenTextCase.Item(description: $0.description, currency: $0.money.currency.code, minor: $0.money.minor,
-                                days_ago: $0.daysAgo == 0 ? nil : $0.daysAgo)
+                                daysAgo: $0.daysAgo == 0 ? nil : $0.daysAgo)
         }
         #expect(got == (c.ok ? c.items : nil))
     }

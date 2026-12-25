@@ -30,8 +30,11 @@ public enum SpokenTextParser {
                 next = end
             case .words(let end):
                 let words = tokens[i..<end].map(\.text).joined(separator: " ")
-                if case .text(let before)? = pieces.last { pieces[pieces.count - 1] = .text(before + " " + words) }
-                else { pieces.append(.text(words)) }
+                if case .text(let before)? = pieces.last {
+                    pieces[pieces.count - 1] = .text(before + " " + words)
+                } else {
+                    pieces.append(.text(words))
+                }
                 next = end
             }
             if tokens[next - 1].endsClause {
