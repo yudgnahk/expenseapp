@@ -23,7 +23,8 @@ public struct ReportMonths: Sendable, Equatable {
     public private(set) var selected: Date
     public private(set) var last: Date
     private var current: Date
-    private let calendar: Calendar
+    /// The report and its calendar grid must use the same one.
+    public let calendar: Calendar
 
     public init(now: Date, calendar: Calendar) {
         let month = calendar.dateInterval(of: .month, for: now)?.start ?? now
@@ -50,8 +51,16 @@ public struct ReportMonths: Sendable, Equatable {
         if selected < all[0] { last = month(selected, plus: Self.count - 1) }
     }
 
-    /// Call when the app comes back: a new month may have begun. Stays on a past month the user picked.
-    public mutating func refresh(now: Date) {
+    /// Call when the screen or the app comes back: a new month may have begun, or the user has travelled
+    /// to another time zone. Stays on a past month the user picked.
+    public mutating func refresh(now: Date, calendar: Calendar) {
+        if calendar != self.calendar {
+            var updated = ReportMonths(now: now, calendar: calendar)
+            // The middle of a month is in that month in every time zone; its first instant is not.
+            if selected != current { updated.select(selectedInterval.start.addingTimeInterval(selectedInterval.duration / 2)) }
+            self = updated
+            return
+        }
         guard let month = calendar.dateInterval(of: .month, for: now)?.start, month != current else { return }
         let wasCurrent = selected == current
         current = month
@@ -97,7 +106,7 @@ public struct SpendingReport: Sendable, Equatable {
     /// The selected month's spending in every other currency.
     public let otherCurrencies: [String: Int64]
 
-    public init(entries: [SpendingEntry], months: ReportMonths, currency: String, calendar: Calendar) {
+    public init(entries: [SpendingEntry], months: ReportMonths, currency: String) {
         var perMonth: [Date: Int64] = [:]
         var perCategory: [UUID?: Int64] = [:]
         var perDay: [Date: Int64] = [:]
@@ -116,7 +125,7 @@ public struct SpendingReport: Sendable, Equatable {
             }
             guard isSelected else { continue }
             perCategory[e.categoryId, default: 0] += e.amountMinor
-            perDay[calendar.startOfDay(for: e.occurredAt), default: 0] += e.amountMinor
+            perDay[months.calendar.startOfDay(for: e.occurredAt), default: 0] += e.amountMinor
         }
 
         let total = perCategory.values.reduce(0, +)

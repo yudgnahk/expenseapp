@@ -16,8 +16,7 @@ import Testing
     }
 
     static func report(_ entries: [SpendingEntry], currency: String = "VND") -> SpendingReport {
-        SpendingReport(entries: entries, months: ReportMonths(now: day(2026, 12, 25), calendar: calendar),
-                       currency: currency, calendar: calendar)
+        SpendingReport(entries: entries, months: ReportMonths(now: day(2026, 12, 25), calendar: calendar), currency: currency)
     }
 
     @Test func neverAddsCurrenciesTogether() {
@@ -96,12 +95,37 @@ import Testing
 
     @Test func newMonthWhileTheAppIsOpen() {
         var months = ReportMonths(now: Self.day(2026, 12, 31, 23), calendar: Self.calendar)
-        months.refresh(now: Self.day(2027, 1, 1, 0, 1))
+        months.refresh(now: Self.day(2027, 1, 1, 0, 1), calendar: Self.calendar)
         #expect(months.selected == Self.day(2027, 1, 1, 0))
         months.move(by: -2)
-        months.refresh(now: Self.day(2027, 2, 1))
+        months.refresh(now: Self.day(2027, 2, 1), calendar: Self.calendar)
         #expect(months.selected == Self.day(2026, 11, 1, 0))
         #expect(months.canGoForward)
+    }
+
+    @Test(arguments: ["Pacific/Auckland", "America/Los_Angeles"])
+    func travellingKeepsTheMonthAndMovesTheDays(zone: String) throws {
+        var abroad = Self.calendar
+        abroad.timeZone = try #require(TimeZone(identifier: zone))
+        let now = Self.day(2026, 12, 25)
+        var months = ReportMonths(now: now, calendar: Self.calendar)
+        months.move(by: -7)
+        months.refresh(now: now, calendar: abroad)
+        #expect(months.selected == abroad.date(from: DateComponents(year: 2026, month: 5, day: 1)))
+        #expect(months.all.contains(months.selected))
+        #expect(months.canGoForward)
+
+        // Every cell of the grid finds its day in the report.
+        let noon = try #require(abroad.date(from: DateComponents(year: 2026, month: 5, day: 31, hour: 12)))
+        let report = SpendingReport(entries: [Self.entry(noon, 7)], months: months, currency: "VND")
+        let cells = SpendingReport.calendarCells(for: months.selectedInterval, calendar: months.calendar)
+        #expect(cells.last.flatMap { $0 }.flatMap { report.days[$0] }?.minor == 7)
+
+        // On the current month it stays there.
+        months = ReportMonths(now: now, calendar: Self.calendar)
+        months.refresh(now: now, calendar: abroad)
+        #expect(months.selected == abroad.date(from: DateComponents(year: 2026, month: 12, day: 1)))
+        #expect(!months.canGoForward)
     }
 
     @Test func calendarStartsOnTheFirstWeekday() {
@@ -137,7 +161,7 @@ import Testing
         var updates = store.observeSpending(in: months.interval).makeAsyncIterator()
         let entries = try #require(try await updates.next())
         #expect(entries.count == 4)
-        let report = SpendingReport(entries: entries, months: months, currency: "VND", calendar: Self.calendar)
+        let report = SpendingReport(entries: entries, months: months, currency: "VND")
         #expect(Set(report.categories.map(\.id)) == [ids["coffee"], ids["food"]])
         let overview = try await store.expenseTotals(from: months.selectedInterval.start, to: months.selectedInterval.end)
         #expect(overview == ["VND": report.total].merging(report.otherCurrencies) { a, _ in a })

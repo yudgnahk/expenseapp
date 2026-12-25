@@ -2744,13 +2744,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No spending this month."
+            "value": "No spending in this month."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tháng này chưa có khoản chi."
+            "value": "Không có khoản chi nào trong tháng."
           }
         }
       }

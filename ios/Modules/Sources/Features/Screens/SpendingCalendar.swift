@@ -6,19 +6,25 @@ import SwiftUI
 struct SpendingCalendar: View {
     let report: SpendingReport
     let currency: Currency
-    let month: DateInterval
+    let months: ReportMonths
     let onOpen: (Date) -> Void
 
-    private let calendar = Calendar.current
+    private var calendar: Calendar { months.calendar }
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 4) {
-            ForEach(Array(weekdays.enumerated()), id: \.offset) { _, name in
-                Text(verbatim: name).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+        let cells = SpendingReport.calendarCells(for: months.selectedInterval, calendar: calendar)
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                ForEach(Array(weekdays.enumerated()), id: \.offset) { _, name in
+                    Text(verbatim: name).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                }
             }
-            ForEach(Array(SpendingReport.calendarCells(for: month, calendar: calendar).enumerated()), id: \.offset) { _, date in
-                if let date { cell(date) } else { Color.clear }
+            .accessibilityHidden(true)
+            LazyVGrid(columns: columns, spacing: 4) {
+                ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
+                    if let date { cell(date) } else { Color.clear }
+                }
             }
         }
         .padding(.vertical, 8)

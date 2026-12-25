@@ -1,3 +1,4 @@
+import Combine
 import Core
 import Persistence
 import SwiftUI
@@ -26,7 +27,7 @@ struct ReportsView: View {
 
     var body: some View {
         let currency = pickedCurrency ?? model.primaryCurrency
-        let report = SpendingReport(entries: entries, months: months, currency: currency.code, calendar: .current)
+        let report = SpendingReport(entries: entries, months: months, currency: currency.code)
         List {
             Section { header(report, currency: currency) }
             switch mode {
@@ -39,7 +40,7 @@ struct ReportsView: View {
                 Section { categoryRows(report, currency: currency) } header: { Text(l: "reports.byCategory") }
             case .calendar:
                 Section {
-                    SpendingCalendar(report: report, currency: currency, month: months.selectedInterval) { day in
+                    SpendingCalendar(report: report, currency: currency, months: months) { day in
                         open(day: day, currency: currency)
                     }
                 } footer: {
@@ -53,9 +54,16 @@ struct ReportsView: View {
         }
         .task(id: months.interval) { await model.watchSpending(in: months.interval) { entries = $0 } }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { months.refresh(now: Date()) }
+            if phase == .active { refreshMonths() }
+        }
+        .onAppear { refreshMonths() }
+        // Posted on a background queue.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
+            refreshMonths()
         }
     }
+
+    private func refreshMonths() { months.refresh(now: Date(), calendar: .current) }
 
     // MARK: - Month, currency and total
 
@@ -138,7 +146,7 @@ struct ReportsView: View {
     }
 
     private func open(day: Date, currency: Currency) {
-        guard let interval = Calendar.current.dateInterval(of: .day, for: day) else { return }
+        guard let interval = months.calendar.dateInterval(of: .day, for: day) else { return }
         opened = Opened(
             title: day.formatted(date: .abbreviated, time: .omitted), query: spendingQuery(in: interval, currency: currency)
         )
