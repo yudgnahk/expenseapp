@@ -1,76 +1,77 @@
 import Persistence
 import SwiftUI
 
-/// A row that opens its details when the app logged it by itself.
+/// A row that opens the entry to change it.
 struct TransactionLink: View {
     @Bindable var model: AppModel
     let transaction: TransactionRecord
 
     var body: some View {
         let row = TransactionRow(transaction: transaction, category: model.category(for: transaction.categoryId))
-        if transaction.source == .notification || transaction.source == .applepay {
-            NavigationLink { TransactionReviewView(model: model, transaction: transaction) } label: { row }
+        if let editor = EntryEditView(model: model, transaction: transaction) {
+            NavigationLink { editor } label: { row }
         } else {
             row
         }
     }
 }
 
-/// Where an auto-logged transaction came from, and the way to undo a merge.
-struct TransactionReviewView: View {
-    @Bindable var model: AppModel
+/// Where an auto-logged entry came from, and the way to undo a merge. Part of the edit screen.
+struct ReviewSections: View {
+    let model: AppModel
     let transaction: TransactionRecord
-    @Environment(\.dismiss) private var dismiss
-    @State private var merged: [TransactionRecord] = []
-    @State private var twin: TransactionRecord?
-    @State private var merchant = ""
+    let merged: [TransactionRecord]
+    /// The entry this one may be a second report of.
+    let twin: TransactionRecord?
+    /// False while the form has no amount: an action saves the form first.
+    let canSave: Bool
+    let hasChanges: Bool
+    /// Saves what the user changed on the form; false stops the action.
+    let saveFirst: () async -> Bool
+    let done: () -> Void
 
     var body: some View {
-        List {
-            Section { report(transaction) }
-            if let twin {
-                Section {
-                    report(twin)
-                    act("review.same") { await model.settleDuplicate(transaction, isSame: true) }
-                    act("review.different") { await model.settleDuplicate(transaction, isSame: false) }
-                } header: {
-                    Text(l: "review.maybeDuplicate")
-                }
-            } else if transaction.needsReview {
-                Section {
-                    if transaction.merchant == nil {
-                        TextField(text: $merchant) { Text(l: "resolve.merchant") }
-                    }
-                    act("review.correct") { await model.confirm(transaction, merchant: merchant) }
-                } footer: {
-                    if transaction.source == .applepay, transaction.merchant == nil { Text(l: "review.noShop") }
-                }
+        Section {
+            report(transaction)
+            if transaction.possibleDuplicateOfId == nil, transaction.needsReview {
+                act("review.correct") { await model.confirm(transaction) }
             }
-            if !merged.isEmpty {
-                Section {
-                    ForEach(merged, id: \.id) { other in
-                        report(other)
-                        act("review.split") { await model.split(other) }
-                    }
-                } header: {
-                    Text(l: "review.merged")
-                }
+        } header: {
+            Text(l: "review.title")
+        } footer: {
+            if transaction.source == .applepay, transaction.needsReview, transaction.merchant == nil { Text(l: "review.noShop") }
+        }
+        if let twin {
+            Section {
+                report(twin)
+                // Joining keeps the other entry's values, so unsaved changes here would be lost.
+                act("review.same") { await model.settleDuplicate(transaction, isSame: true) }.disabled(hasChanges)
+                act("review.different") { await model.settleDuplicate(transaction, isSame: false) }
+            } header: {
+                Text(l: "review.maybeDuplicate")
             }
         }
-        .navigationTitle(Text(l: "review.title"))
-        .task {
-            merged = await model.mergedReports(of: transaction)
-            twin = await model.possibleDuplicate(of: transaction)
+        if !merged.isEmpty {
+            Section {
+                ForEach(merged, id: \.id) { other in
+                    report(other)
+                    act("review.split") { await model.split(other) }
+                }
+            } header: {
+                Text(l: "review.merged")
+            }
         }
     }
 
     private func act(_ key: LocalizedStringKey, _ work: @escaping () async -> Void) -> some View {
         Button {
             Task {
+                guard await saveFirst() else { return }
                 await work()
-                dismiss()
+                done()
             }
         } label: { Text(l: key) }
+            .disabled(!canSave)
     }
 
     private func report(_ t: TransactionRecord) -> some View {

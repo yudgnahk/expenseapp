@@ -1,3 +1,4 @@
+import Persistence
 import SwiftUI
 
 /// The four ways to log: type, speak, photo (receipt or screenshot), or a manual form.
@@ -20,6 +21,13 @@ struct LogSheet: View {
     @State private var mode: Mode = .text
     @State private var text = ""
     @State private var needsReview = false
+    @State private var draft = TransactionDraft(currency: .vnd)
+    @State private var isTypingAmount = true
+    @State private var notSaved = false
+    @State private var isSaving = false
+    @State private var hasOpened = false
+    /// The sheet opens the way the user last logged.
+    @AppStorage("log.lastMode") private var lastMode: Mode = .text
 
     var body: some View {
         NavigationStack {
@@ -45,10 +53,19 @@ struct LogSheet: View {
                     // TODO(week 4): PhotosPicker + Vision OCR on device; images go to the server only if OCR is poor.
                     Text(l: "log.comingSoon").foregroundStyle(.secondary)
                 case .manual:
-                    // TODO(week 2): amount keypad, category grid, date, note.
-                    Text(l: "log.comingSoon").foregroundStyle(.secondary)
+                    if notSaved { Text(l: "common.notSaved").foregroundStyle(.red) }
+                    EntryFields(model: model, draft: $draft, isTypingAmount: $isTypingAmount)
                 }
             }
+            .amountKeypad($draft.amount, isShown: mode == .manual && isTypingAmount) { isTypingAmount = false }
+            .onAppear {
+                guard !hasOpened else { return }
+                hasOpened = true
+                mode = lastMode
+                draft = model.newDraft()
+            }
+            // A swipe down must not throw away what was typed; Cancel does.
+            .interactiveDismissDisabled(!text.isEmpty || draft.amount.money != nil)
             .navigationTitle(Text(l: "log.title"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -59,17 +76,35 @@ struct LogSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action: save) { Text(l: "common.save") }
-                        .disabled(mode != .text || text.isEmpty)
+                        .disabled(!canSave || isSaving)
                 }
             }
         }
     }
 
+    private var canSave: Bool {
+        switch mode {
+        case .text: !text.isEmpty
+        case .manual: draft.amount.money != nil
+        case .voice, .photo: false
+        }
+    }
+
     private func save() {
+        lastMode = mode
+        isSaving = true
         Task {
+            // Stays "saving" once saved: a second tap while the sheet closes must not add the entry again.
+            if mode == .manual {
+                notSaved = !(await model.add(draft))
+                if notSaved { isSaving = false } else { dismiss() }
+                return
+            }
             switch await model.quickAdd(text) {
             case .saved: dismiss()
-            case .needsReview: needsReview = true
+            case .needsReview:
+                needsReview = true
+                isSaving = false
             }
         }
     }
