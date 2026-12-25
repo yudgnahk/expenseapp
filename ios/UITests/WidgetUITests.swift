@@ -13,9 +13,10 @@ final class WidgetUITests: XCTestCase {
         add(a)
     }
     func say(_ text: String) { print("CHECK: " + text) }
+    /// Read from one snapshot: asking element by element is slow and fails when the screen changes.
     func labels(_ e: XCUIApplication) -> String {
-        let all = e.descendants(matching: .any).allElementsBoundByIndex.prefix(400).map(\.label).filter { !$0.isEmpty }
-        return Array(Set(all)).sorted().joined(separator: " | ")
+        let found = e.debugDescription.matches(of: /label: '([^']*)'/).map { String($0.1) }.filter { !$0.isEmpty }
+        return Array(Set(found)).sorted().joined(separator: " | ")
     }
     func open() {
         app.launchArguments = ["-AppleLanguages", "(en)"]
