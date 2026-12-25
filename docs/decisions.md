@@ -21,6 +21,9 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | Setup is a guided flow in the app: Apple Pay first, then bank notifications, each ending with one test run. One shortcut serves all banks; the app works out bank, card and category | Owner asked for step-by-step instructions. iOS makes the user add, switch on and allow by hand, so the flow cuts everything else. |
 | 2026-12-25 | A run with every box empty is a connection test and logs nothing; an Apple Pay run without an amount asks the user | Nothing is dropped silently. |
 | 2026-12-25 | A category given to a shop is remembered on the phone (`merchant_rules`) and used for its later entries and its saved ones without a category. The edit screen has a switch for it, on by default | Auto-logged entries arrive without a category. Entries the user sorted by hand are never changed. |
+| 2026-12-25 | A budget is monthly, in one currency, for one category or for all spending. Changing it applies from this month on; earlier months keep their amount | Past months, and what they left over, must not change when the amount does. |
+| 2026-12-25 | A budget can add what the month before left over. Spending too much does not make the next month smaller | Easier to understand. It is a switch per budget, off by default. |
+| 2026-12-25 | Debug builds no longer erase the database when its schema is unknown (`eraseDatabaseOnSchemaChange`) | The owner uses Debug builds with real entries. Installing an older branch would have erased them. |
 
 ## Open risks
 
