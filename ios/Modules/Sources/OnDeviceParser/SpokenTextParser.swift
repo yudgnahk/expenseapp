@@ -16,33 +16,41 @@ public enum SpokenTextParser {
 
     /// Returns nil when any part is unclear; the caller then asks the user.
     public static func parse(_ text: String, defaultCurrency: Currency) -> [Item]? {
-        var (tokens, daysAgo) = takeDay(from: tokenize(text))
-        if tokens.isEmpty { return nil }
+        guard var tokens = takeDays(from: tokenize(text)), !tokens.isEmpty, !isNotSpending(tokens) else { return nil }
         tokens[tokens.count - 1].endsClause = true
 
         let reader = SpokenAmountReader(t: tokens, defaultCurrency: defaultCurrency)
-        var items: [Item] = [], waiting: String?, clause: [Piece] = [], i = 0
+        var clauses: [Clause] = [], waiting: String?, pieces: [Piece] = [], day: Day?, start = 0, i = 0
         while i < tokens.count {
             let next: Int
             switch reader.read(i) {
             case .unclear: return nil
             case .amount(let money, let end):
-                clause.append(.amount(money))
+                pieces.append(.amount(money))
                 next = end
             case .words(let end):
                 let words = tokens[i..<end].map(\.text).joined(separator: " ")
-                if case .text(let before)? = clause.last { clause[clause.count - 1] = .text(before + " " + words) }
-                else { clause.append(.text(words)) }
+                if case .text(let before)? = pieces.last { pieces[pieces.count - 1] = .text(before + " " + words) }
+                else { pieces.append(.text(words)) }
                 next = end
             }
             if tokens[next - 1].endsClause {
-                guard let new = entries(in: clause, &waiting) else { return nil }
-                items += new.map { Item(description: $0.0, money: $0.1, daysAgo: daysAgo) }
-                clause = []
+                // A day said with nothing to buy yet belongs to the next clause.
+                let days = [day].compactMap { $0 } + tokens[start..<next].compactMap(\.day)
+                guard let entries = entries(in: pieces, &waiting), Set(days.map(\.ago)).count <= 1 else { return nil }
+                day = days.first
+                if !entries.isEmpty {
+                    clauses.append(Clause(entries: entries, day: day))
+                    day = nil
+                }
+                (pieces, start) = ([], next)
             }
             i = next
         }
-        return items.isEmpty || waiting != nil ? nil : items
+        guard waiting == nil, let days = shareDays(clauses) else { return nil }
+        return zip(clauses, days).flatMap { clause, ago in
+            clause.entries.map { Item(description: $0.0, money: $0.1, daysAgo: ago) }
+        }
     }
 
     // MARK: - Entries
@@ -90,6 +98,7 @@ public enum SpokenTextParser {
         var text: String
         var key: String
         var endsClause = false
+        var day: Day?
     }
 
     static func tokenize(_ text: String) -> [Token] {
@@ -115,21 +124,5 @@ public enum SpokenTextParser {
             if !tokens.isEmpty { tokens[tokens.count - 1].endsClause = true }
         }
         return tokens
-    }
-
-    /// Takes "hôm qua" or "tối qua" out of the text.
-    private static func takeDay(from tokens: [Token]) -> ([Token], Int) {
-        var tokens = tokens, days = 0, i = 0
-        while i + 1 < tokens.count {
-            let day = ["qua": 1, "kia": 2][tokens[i + 1].key]
-            if let day, ["hôm", "sáng", "trưa", "chiều", "tối", "đêm"].contains(tokens[i].key), !tokens[i].endsClause {
-                days = day
-                if tokens[i + 1].endsClause, i > 0 { tokens[i - 1].endsClause = true }
-                tokens.removeSubrange(i...(i + 1))
-            } else {
-                i += 1
-            }
-        }
-        return (tokens, days)
     }
 }
