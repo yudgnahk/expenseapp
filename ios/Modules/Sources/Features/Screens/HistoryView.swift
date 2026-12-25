@@ -2,26 +2,23 @@ import SwiftUI
 
 struct HistoryView: View {
     @Bindable var model: AppModel
+    @State private var filter = HistoryFilter()
+    @State private var showingFilters = false
 
     var body: some View {
-        List {
-            ForEach(model.recent, id: \.id) { t in
-                TransactionLink(model: model, transaction: t)
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            Task { await model.delete(t) }
-                        } label: {
-                            Label { Text(l: "common.delete") } icon: { Image(systemName: "trash") }
+        HistoryList(model: model, query: model.query(for: filter), showsTotals: filter.hasChoices || !filter.text.isEmpty)
+            .searchable(text: $filter.text, prompt: Text(l: "history.searchPrompt"))
+            .navigationTitle(Text(l: "history.title"))
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showingFilters = true } label: {
+                        Label { Text(l: filter.hasChoices ? "history.filtersOn" : "history.filters") } icon: {
+                            Image(systemName: "line.3.horizontal.decrease.circle")
+                                .symbolVariant(filter.hasChoices ? .fill : .none)
                         }
                     }
+                }
             }
-        }
-        .overlay {
-            if model.recent.isEmpty {
-                ContentUnavailableView { Text(l: "history.empty") }
-            }
-        }
-        .navigationTitle(Text(l: "history.title"))
-        // TODO(week 5): search, filters, month sections, edit screen.
+            .sheet(isPresented: $showingFilters) { HistoryFilterView(model: model, filter: $filter) }
     }
 }
