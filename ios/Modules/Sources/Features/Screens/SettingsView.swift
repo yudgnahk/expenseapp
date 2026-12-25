@@ -25,6 +25,7 @@ struct SettingsView: View {
             }
             Section {
                 NavigationLink { AppLockView(lock: model.lock) } label: { Text(l: "lock.title") }
+                NavigationLink { CSVView(model: model) } label: { Text(l: "csv.title") }
             }
             Section {
                 Button { showingPaywall = true } label: { Text(l: "settings.pro") }

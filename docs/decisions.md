@@ -22,6 +22,7 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | A run with every box empty is a connection test and logs nothing; an Apple Pay run without an amount asks the user | Nothing is dropped silently. |
 | 2026-12-25 | A category given to a shop is remembered on the phone (`merchant_rules`) and used for its later entries and its saved ones without a category. The edit screen has a switch for it, on by default | Auto-logged entries arrive without a category. Entries the user sorted by hand are never changed. |
 | 2026-12-25 | The app lock is optional: Face ID with a 6-digit PIN behind it, or the PIN alone. Forgetting the PIN is solved with the iPhone's passcode. It hides the screens and does not encrypt the database | Auto-logging has to keep writing while the app is locked. The PIN is stored as a salted PBKDF2 hash in the Keychain, for this device only. |
+| 2026-12-25 | CSV has fixed English headers and one row per entry, with the entry's id. Import adds what is missing, brings back what was deleted and never changes an entry that is still in the app. Dates and amounts that can be read two ways are reported, not guessed | The same file can be imported twice, on any phone and in any language, without duplicates. No migration. |
 
 ## Open risks
 
