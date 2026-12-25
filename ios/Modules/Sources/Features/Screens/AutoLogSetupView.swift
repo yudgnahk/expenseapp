@@ -1,40 +1,25 @@
 import SwiftUI
 
-/// Setting up the iPhone automations. iOS lets an app open Shortcuts and offer a ready-made shortcut,
+/// Which shortcuts are connected, and the way into the guide for each. iOS lets an app offer a ready-made shortcut,
 /// but only the user can pick the bank apps and switch the automation on.
 struct AutoLogSetupView: View {
     @Bindable var model: AppModel
-    @Environment(\.openURL) private var openURL
+    @State private var guide: ShortcutConnection?
     @State private var lastReceived: Date?
+    @State private var lastRuns: [ShortcutConnection: Date] = [:]
+    @State private var textIsHidden = false
     @State private var remindersAllowed = false
     @State private var remindersRefused = false
 
-    /// Opens a new, empty shortcut; used until there is an iCloud link.
-    private static let newShortcut = URL(string: "shortcuts://create-shortcut")
-
     var body: some View {
         List {
+            Section { Text(l: "autolog.intro") }
+
             Section {
-                Text(l: "autolog.intro")
-                if let lastReceived {
-                    Label {
-                        Text(String(format: L("autolog.lastReceived"), lastReceived.formatted(date: .abbreviated, time: .shortened)))
-                    } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
-                } else {
-                    Label { Text(l: "autolog.nothingYet") } icon: { Image(systemName: "circle.dotted") }
-                        .foregroundStyle(.secondary)
-                }
+                ForEach(ShortcutConnection.allCases) { kind in row(kind) }
+            } footer: {
+                if textIsHidden { Text(l: "autolog.textHidden").foregroundStyle(.orange) }
             }
-
-            section(header: "autolog.notifications.header", link: model.shortcutLinks.notifications,
-                    linkSteps: ["autolog.link.add", "autolog.link.apps",
-                                "autolog.step.switchOn", "autolog.step.locked", "autolog.step.previews"],
-                    manualSteps: ["autolog.manual.trigger", "autolog.manual.action", "autolog.manual.fields",
-                                  "autolog.step.switchOn", "autolog.step.locked", "autolog.step.previews"])
-
-            section(header: "autolog.applePay.header", link: model.shortcutLinks.applePay,
-                    linkSteps: ["autolog.link.add", "autolog.applePay.cards", "autolog.step.switchOn"],
-                    manualSteps: ["autolog.applePay.trigger", "autolog.applePay.action", "autolog.step.switchOn"])
 
             Section {
                 if remindersAllowed {
@@ -53,27 +38,43 @@ struct AutoLogSetupView: View {
             Section { Text(l: "autolog.privacy").font(.footnote).foregroundStyle(.secondary) }
         }
         .navigationTitle(Text(l: "autolog.title"))
-        .task {
-            lastReceived = await model.lastNotificationDate()
-            remindersAllowed = await CardReminderScheduler.isAllowed()
-        }
+        // Also when the guide closes, which is when something has changed.
+        .task(id: guide) { await load() }
+        .sheet(item: $guide) { ShortcutGuideView(model: model, kind: $0) }
     }
 
-    private func section(header: LocalizedStringKey, link: URL?, linkSteps: [String], manualSteps: [String]) -> some View {
-        Section {
-            if let url = link ?? Self.newShortcut {
-                Button { openURL(url) } label: {
-                    Label { Text(l: link == nil ? "autolog.openShortcuts" : "autolog.addShortcut") } icon: {
-                        Image(systemName: "arrow.up.forward.app")
-                    }
+    private func row(_ kind: ShortcutConnection) -> some View {
+        Button { guide = kind } label: {
+            HStack(spacing: 12) {
+                Image(systemName: kind == .applePay ? "wave.3.right.circle.fill" : "bell.badge.fill")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l: kind == .applePay ? "guide.applePay.name" : "guide.notifications.name").font(.headline)
+                    Text(status(of: kind)).font(.subheadline).foregroundStyle(.secondary)
                 }
+                Spacer()
+                Image(systemName: lastRuns[kind] == nil ? "chevron.right" : "checkmark.circle.fill")
+                    .foregroundStyle(lastRuns[kind] == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.green))
             }
-            ForEach(Array((link == nil ? manualSteps : linkSteps).enumerated()), id: \.offset) { index, key in
-                Label { Text(l: LocalizedStringKey(key)) } icon: { Image(systemName: "\(index + 1).circle") }
-            }
-        } header: {
-            Text(l: header)
         }
+        .foregroundStyle(.primary)
+    }
+
+    private func status(of kind: ShortcutConnection) -> String {
+        func at(_ key: String.LocalizationValue, _ date: Date) -> String {
+            String(format: L(key), date.formatted(date: .abbreviated, time: .shortened))
+        }
+        if kind == .notifications, let lastReceived { return at("autolog.lastReceived", lastReceived) }
+        if let ran = lastRuns[kind] { return at("autolog.lastRun", ran) }
+        return kind == .applePay ? L("autolog.applePay.why") : L("autolog.notifications.why")
+    }
+
+    private func load() async {
+        lastReceived = await model.lastNotificationDate()
+        lastRuns = Dictionary(uniqueKeysWithValues: ShortcutConnection.allCases.compactMap { kind in kind.lastRun.map { (kind, $0) } })
+        textIsHidden = ShortcutConnection.textIsHidden
+        remindersAllowed = await CardReminderScheduler.isAllowed()
     }
 
     private func allowReminders() {

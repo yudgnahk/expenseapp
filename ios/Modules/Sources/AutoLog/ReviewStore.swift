@@ -47,7 +47,7 @@ public struct ReviewStore: Sendable {
     /// When the last notification arrived, so the setup screen can show that the shortcut works.
     public func lastReceived() async throws -> Date? {
         try await database.writer.read { db in
-            try InboxRecord.order(Column("received_at").desc).fetchOne(db)?.receivedAt
+            try InboxRecord.filter(Column("app") != AutoLogger.applePayApp).order(Column("received_at").desc).fetchOne(db)?.receivedAt
         }
     }
 
@@ -69,7 +69,10 @@ public struct ReviewStore: Sendable {
             if var main = try Self.transaction(mainId, db) {
                 let filled = Set((extra.mergeFilled ?? "").split(separator: ",").map(String.init))
                 // Only take back a value the user has not changed since.
-                if filled.contains("merchant"), main.merchant == extra.merchant { main.merchant = nil }
+                if filled.contains("merchant"), main.merchant == extra.merchant {
+                    main.merchant = nil
+                    if main.source == .applepay { main.needsReview = true }
+                }
                 if filled.contains("note"), main.note == extra.note { main.note = nil }
                 if filled.contains("payment_method_id"), main.paymentMethodId == extra.paymentMethodId { main.paymentMethodId = nil }
                 if filled.contains("card_last4"), main.cardLast4 == extra.cardLast4 { main.cardLast4 = nil }
@@ -106,12 +109,13 @@ public struct ReviewStore: Sendable {
         }
     }
 
-    /// The user looked at a transaction marked "check this" and it is right.
-    public func confirm(_ id: UUID, now: Date = Date()) async throws {
+    /// The user looked at a transaction marked "check this" and it is right, or added the shop it lacked.
+    public func confirm(_ id: UUID, merchant: String? = nil, now: Date = Date()) async throws {
         try await database.writer.write { db in
             guard var t = try Self.transaction(id, db) else { return }
             t.needsReview = false
             t.possibleDuplicateOfId = nil
+            if let shop = merchant?.trimmingCharacters(in: .whitespacesAndNewlines), !shop.isEmpty { t.merchant = shop }
             t.updatedAt = now
             t.version += 1
             try t.update(db)

@@ -26,8 +26,10 @@ struct Phone {
         try await logger.log(IncomingNotification(body: body, app: app, receivedAt: Self.now.addingTimeInterval(seconds)))
     }
 
-    func applePay(_ amount: String, _ shop: String, after seconds: TimeInterval = 0) async throws {
-        try await logger.logApplePay(amount: amount, merchant: shop, card: "", at: Self.now.addingTimeInterval(seconds))
+    @discardableResult
+    func applePay(_ amount: String, _ shop: String, card: String = "",
+                  after seconds: TimeInterval = 0) async throws -> AutoLogger.ApplePayResult {
+        try await logger.logApplePay(amount: amount, merchant: shop, card: card, at: Self.now.addingTimeInterval(seconds))
     }
 
     func transactions() async throws -> [TransactionRecord] {
@@ -213,6 +215,54 @@ private func charge(_ amount: String, at shop: String, card: String = "5678") ->
         try await phone.applePay("HK$120.00", "Shop A")
         #expect(try await phone.transactions().isEmpty)
         #expect(try await phone.review.unclear().first?.body == "HK$120.00")
+    }
+
+    @Test func runningTheShortcutByHandLogsNothing() async throws {
+        let phone = try Phone()
+        #expect(try await phone.applePay("", " ") == .connectionTest)
+        #expect(try await phone.notify("", app: "") == nil)
+        #expect(try await phone.transactions().isEmpty)
+        #expect(try await phone.review.unclear().isEmpty)
+    }
+
+    @Test(arguments: [("", "Shop A", ""), ("", "", "Bank A Visa")])
+    func anApplePayTapWithNoAmountWaitsForTheUser(_ amount: String, _ shop: String, _ card: String) async throws {
+        let phone = try Phone()
+        #expect(try await phone.applePay(amount, shop, card: card) == .needsAmount)
+        #expect(try await phone.transactions().isEmpty)
+        #expect(try await phone.review.unclear().map(\.app) == ["Apple Pay"])
+    }
+
+    @Test func anApplePayTapWithNoShopAsksForIt() async throws {
+        let phone = try Phone()
+        try await phone.applePay("45.000 ₫", "")
+        let row = try #require(try await phone.transactions().first)
+        #expect(row.needsReview)
+        try await phone.review.confirm(row.id, merchant: " Shop A ")
+        #expect(try await phone.transactions().first?.merchant == "Shop A")
+        #expect(try await phone.transactions().first?.needsReview == false)
+    }
+
+    @Test func theBankFillsInTheShopApplePayLeftOut() async throws {
+        let phone = try Phone()
+        try await phone.applePay("45.000 ₫", "")
+        try await phone.notify(charge("45.000", at: "PHO SO 8"), app: bank, after: 20)
+        let row = try #require(try await phone.transactions().first)
+        #expect(try await phone.transactions().count == 1)
+        #expect(row.merchant?.hasPrefix("PHO SO 8") == true)
+        #expect(!row.needsReview)
+        let extra = try #require(try await phone.review.merged(into: row.id).first)
+        try await phone.review.split(extra.id)
+        #expect(try await phone.transactions().first { $0.id == row.id }?.needsReview == true)
+    }
+
+    @Test func equalPurchasesFromUnknownAppsAreAsked() async throws {
+        let phone = try Phone()
+        try await phone.notify(charge("45.000", at: "PHO SO 8"), app: "")
+        try await phone.notify("Bạn đã thanh toán 45.000đ cho PHO SO 8", app: "", after: 30)
+        let all = try await phone.transactions()
+        #expect(all.count == 2)
+        #expect(all.last?.possibleDuplicateOfId == all.first?.id)
     }
 
     @Test func newNotificationsAlsoDeleteOldText() async throws {

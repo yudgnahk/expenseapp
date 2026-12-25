@@ -1,6 +1,40 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Log ${amount} at ${merchant} with ${card}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log ${amount} at ${merchant} with ${card}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi ${amount} tại ${merchant} bằng ${card}"
+          }
+        }
+      }
+    },
+    "Log ${notification}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log ${notification}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi ${notification}"
+          }
+        }
+      }
+    },
     "intent.logApplePay.description": {
       "extractionState": "manual",
       "localizations": {
@@ -133,6 +167,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nội dung"
+          }
+        }
+      }
+    },
+    "intent.logNotification.field.notification": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông báo"
           }
         }
       }
