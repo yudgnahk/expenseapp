@@ -160,6 +160,7 @@ public struct AutoLogger: Sendable {
     /// Saves `new`, joined to the row that already holds the same purchase when there is one.
     static func insertOnce(_ new: TransactionRecord, _ db: Database) throws -> UUID {
         var new = new
+        if new.categoryId == nil { new.categoryId = try MerchantRules.category(for: new.merchant, kind: new.kind, db) }
         // Some banks write the time in another zone, so when the reports arrived counts as well.
         func isNear(_ column: String, _ date: Date) -> SQLExpression {
             (date.addingTimeInterval(-DuplicateRule.window)...date.addingTimeInterval(DuplicateRule.window)).contains(Column(column))
@@ -198,6 +199,7 @@ public struct AutoLogger: Sendable {
         if main.note == nil, let v = extra.note { main.note = v; filled.append("note") }
         if main.paymentMethodId == nil, let v = extra.paymentMethodId { main.paymentMethodId = v; filled.append("payment_method_id") }
         if main.cardLast4 == nil, let v = extra.cardLast4 { main.cardLast4 = v; filled.append("card_last4") }
+        if main.categoryId == nil, main.kind == extra.kind, let v = extra.categoryId { main.categoryId = v; filled.append("category_id") }
         main.updatedAt = extra.updatedAt
         main.version += 1
         try main.update(db)
