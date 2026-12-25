@@ -62,6 +62,12 @@ jobs:
               | grep -h -o 'SPIKE[0-9]: [^"\\]*' | awk '!seen[$0]++' | grep . || echo "no SPIKE lines"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Image reading results
+        if: always()
+        # As notices, so they can be read on the run page without opening the log.
+        run: |
+          cat "$RUNNER_TEMP/module-tests.log" "$RUNNER_TEMP/console.log" 2>/dev/null \
+            | grep -h -o 'IMAGES: [^"\\]*' | awk '!seen[$0]++' | sed 's/^/::notice title=Drawn screens::/' || true
       - name: Generate the Xcode project
         run: xcodegen generate
       - name: Build the app

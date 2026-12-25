@@ -6,18 +6,18 @@ import OnDeviceParser
 ///
 /// Patterns run on `folded`: lower case with Vietnamese marks removed, because banks write both
 /// "Hạn thanh toán" and "Han thanh toan". `folded` and `original` have the same UTF-16 length,
-/// so a range found in one is valid in the other.
-struct NotificationText {
-    let original: NSString
-    let folded: NSString
+/// so a range found in one is valid in the other. `package`: ImageReading folds and finds dates the same way.
+package struct NotificationText {
+    package let original: NSString
+    package let folded: NSString
 
-    init(_ text: String) {
+    package init(_ text: String) {
         let nfc = text.precomposedStringWithCanonicalMapping
         original = nfc as NSString
         folded = Self.fold(nfc) as NSString
     }
 
-    static func fold(_ text: String) -> String {
+    package static func fold(_ text: String) -> String {
         var out = ""
         for c in text {
             var f = c.lowercased().folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
@@ -29,7 +29,7 @@ struct NotificationText {
 
     var all: NSRange { NSRange(location: 0, length: folded.length) }
 
-    func matches(_ pattern: String, in range: NSRange? = nil) -> [NSTextCheckingResult] {
+    package func matches(_ pattern: String, in range: NSRange? = nil) -> [NSTextCheckingResult] {
         guard let regex = try? NSRegularExpression(pattern: pattern) else {
             assertionFailure("bad pattern: \(pattern)")
             return []
@@ -42,7 +42,7 @@ struct NotificationText {
         matches(pattern, in: range).first?.range
     }
 
-    func has(_ pattern: String) -> Bool { first(pattern) != nil }
+    package func has(_ pattern: String) -> Bool { first(pattern) != nil }
 
     // MARK: - Amounts
 
@@ -127,7 +127,7 @@ struct NotificationText {
 
     /// Days written day first, as banks in Vietnam do ("05-01-2027", "5/1", "5 Jan 2027", "2027-01-05").
     /// A missing year is the one that puts the day closest to `reference`.
-    func days(in range: NSRange? = nil, reference: CalendarDay) -> [(day: CalendarDay, range: NSRange)] {
+    package func days(in range: NSRange? = nil, reference: CalendarDay) -> [(day: CalendarDay, range: NSRange)] {
         let months = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
         let pattern = #"(?<![0-9])(?:(20[0-9]{2})-([0-9]{1,2})-([0-9]{1,2})"#
             + #"|([0-9]{1,2})(?:\s?[/\-]\s?|\.)([0-9]{1,2})(?:(?:\s?[/\-]\s?|\.)(20[0-9]{2}|[0-9]{2}))?"#
