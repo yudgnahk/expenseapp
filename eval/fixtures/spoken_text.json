@@ -1,0 +1,212 @@
+[
+  {"input": "cà phê ba mươi lăm nghìn", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "Cà phê 35 nghìn.", "ok": true, "items": [
+    {"description": "Cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "cà phê 35.000", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "cà phê 35.000 đồng", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "cà phê 35.000đ", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "gửi xe 5.000", "ok": true, "items": [
+    {"description": "gửi xe", "currency": "VND", "minor": 5000}
+  ]},
+  {"input": "cà phê 35000", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "cà phê 35k", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "trà sữa hai lăm k", "ok": true, "items": [
+    {"description": "trà sữa", "currency": "VND", "minor": 25000}
+  ]},
+  {"input": "trà sữa hai lăm ca", "ok": true, "items": [
+    {"description": "trà sữa", "currency": "VND", "minor": 25000}
+  ]},
+  {"input": "trà sữa hai lăm nghìn", "ok": true, "items": [
+    {"description": "trà sữa", "currency": "VND", "minor": 25000}
+  ]},
+  {"input": "phở hai mươi mốt nghìn", "ok": true, "items": [
+    {"description": "phở", "currency": "VND", "minor": 21000}
+  ]},
+  {"input": "phở bốn mươi tư ngàn", "ok": true, "items": [
+    {"description": "phở", "currency": "VND", "minor": 44000}
+  ]},
+  {"input": "bún mười lăm nghìn", "ok": true, "items": [
+    {"description": "bún", "currency": "VND", "minor": 15000}
+  ]},
+  {"input": "đổ xăng tám mươi nghìn", "ok": true, "items": [
+    {"description": "đổ xăng", "currency": "VND", "minor": 80000}
+  ]},
+  {"input": "rau hai chục nghìn", "ok": true, "items": [
+    {"description": "rau", "currency": "VND", "minor": 20000}
+  ]},
+  {"input": "ăn trưa bốn mươi lăm nghìn, grab ba mươi hai nghìn", "ok": true, "items": [
+    {"description": "ăn trưa", "currency": "VND", "minor": 45000},
+    {"description": "grab", "currency": "VND", "minor": 32000}
+  ]},
+  {"input": "ăn trưa bốn mươi lăm nghìn grab ba mươi hai nghìn", "ok": true, "items": [
+    {"description": "ăn trưa", "currency": "VND", "minor": 45000},
+    {"description": "grab", "currency": "VND", "minor": 32000}
+  ]},
+  {"input": "ăn trưa 45 nghìn và grab 32 nghìn", "ok": true, "items": [
+    {"description": "ăn trưa", "currency": "VND", "minor": 45000},
+    {"description": "grab", "currency": "VND", "minor": 32000}
+  ]},
+  {"input": "45 nghìn ăn trưa 32 nghìn grab", "ok": true, "items": [
+    {"description": "ăn trưa", "currency": "VND", "minor": 45000},
+    {"description": "grab", "currency": "VND", "minor": 32000}
+  ]},
+  {"input": "mua giày một triệu hai", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1200000}
+  ]},
+  {"input": "mua giày 1 triệu 2", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1200000}
+  ]},
+  {"input": "mua giày một triệu hai trăm", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1200000}
+  ]},
+  {"input": "mua giày 1 triệu 250", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1250000}
+  ]},
+  {"input": "mua giày một triệu hai trăm nghìn đồng", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1200000}
+  ]},
+  {"input": "mua giày 1tr2", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1200000}
+  ]},
+  {"input": "mua giày 1,5 triệu", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1500000}
+  ]},
+  {"input": "tiền nhà năm triệu rưỡi", "ok": true, "items": [
+    {"description": "tiền nhà", "currency": "VND", "minor": 5500000}
+  ]},
+  {"input": "tiền nhà 5 triệu rưỡi", "ok": true, "items": [
+    {"description": "tiền nhà", "currency": "VND", "minor": 5500000}
+  ]},
+  {"input": "tiền điện một triệu hai trăm ba mươi nghìn", "ok": true, "items": [
+    {"description": "tiền điện", "currency": "VND", "minor": 1230000}
+  ]},
+  {"input": "tiền nhà hai triệu không trăm năm mươi nghìn", "ok": true, "items": [
+    {"description": "tiền nhà", "currency": "VND", "minor": 2050000}
+  ]},
+  {"input": "siêu thị ba trăm rưỡi nghìn", "ok": true, "items": [
+    {"description": "siêu thị", "currency": "VND", "minor": 350000}
+  ]},
+  {"input": "siêu thị ba trăm linh năm nghìn", "ok": true, "items": [
+    {"description": "siêu thị", "currency": "VND", "minor": 305000}
+  ]},
+  {"input": "taxi sân bay hai trăm năm mươi nghìn đồng", "ok": true, "items": [
+    {"description": "taxi sân bay", "currency": "VND", "minor": 250000}
+  ]},
+  {"input": "kẹo hai nghìn rưỡi", "ok": true, "items": [
+    {"description": "kẹo", "currency": "VND", "minor": 2500}
+  ]},
+  {"input": "tem ba mươi lăm nghìn năm trăm", "ok": true, "items": [
+    {"description": "tem", "currency": "VND", "minor": 35500}
+  ]},
+  {"input": "tem năm trăm đồng", "ok": true, "items": [
+    {"description": "tem", "currency": "VND", "minor": 500}
+  ]},
+  {"input": "điện thoại năm củ", "ok": true, "items": [
+    {"description": "điện thoại", "currency": "VND", "minor": 5000000}
+  ]},
+  {"input": "mua đất hai tỷ ba", "ok": true, "items": [
+    {"description": "mua đất", "currency": "VND", "minor": 2300000000}
+  ]},
+  {"input": "mua sách mười hai đô", "ok": true, "items": [
+    {"description": "mua sách", "currency": "USD", "minor": 1200}
+  ]},
+  {"input": "mua sách 12,5 đô la", "ok": true, "items": [
+    {"description": "mua sách", "currency": "USD", "minor": 1250}
+  ]},
+  {"input": "mua sách $12.50", "ok": true, "items": [
+    {"description": "mua sách", "currency": "USD", "minor": 1250}
+  ]},
+  {"input": "ăn tối hai mươi đô Úc", "ok": true, "items": [
+    {"description": "ăn tối", "currency": "AUD", "minor": 2000}
+  ]},
+  {"input": "mua hai ly cà phê bảy mươi nghìn", "ok": true, "items": [
+    {"description": "mua hai ly cà phê", "currency": "VND", "minor": 70000}
+  ]},
+  {"input": "mua 2 ly cà phê 70 nghìn", "ok": true, "items": [
+    {"description": "mua 2 ly cà phê", "currency": "VND", "minor": 70000}
+  ]},
+  {"input": "hết 35 nghìn tiền cà phê", "ok": true, "items": [
+    {"description": "tiền cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "cà phê hết ba mươi lăm nghìn nhé", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "cà phê, ba mươi lăm nghìn", "ok": true, "items": [
+    {"description": "cà phê", "currency": "VND", "minor": 35000}
+  ]},
+  {"input": "cho ba 200 nghìn", "ok": true, "items": [
+    {"description": "cho ba", "currency": "VND", "minor": 200000}
+  ]},
+  {"input": "tiền học tháng mười hai, hai triệu", "ok": true, "items": [
+    {"description": "tiền học tháng mười hai", "currency": "VND", "minor": 2000000}
+  ]},
+  {"input": "vé số mười nghìn", "ok": true, "items": [
+    {"description": "vé số", "currency": "VND", "minor": 10000}
+  ]},
+  {"input": "sửa đồng hồ hai trăm nghìn", "ok": true, "items": [
+    {"description": "sửa đồng hồ", "currency": "VND", "minor": 200000}
+  ]},
+  {"input": "mua hai đồng hồ năm triệu", "ok": true, "items": [
+    {"description": "mua hai đồng hồ", "currency": "VND", "minor": 5000000}
+  ]},
+  {"input": "mua hai củ khoai ba mươi nghìn", "ok": true, "items": [
+    {"description": "mua hai củ khoai", "currency": "VND", "minor": 30000}
+  ]},
+  {"input": "hôm qua ăn tối một trăm hai mươi lăm nghìn", "ok": true, "items": [
+    {"description": "ăn tối", "currency": "VND", "minor": 125000, "days_ago": 1}
+  ]},
+  {"input": "ăn tối 125 nghìn hôm kia", "ok": true, "items": [
+    {"description": "ăn tối", "currency": "VND", "minor": 125000, "days_ago": 2}
+  ]},
+  {"input": "dinner 250 thousand dong", "ok": true, "items": [
+    {"description": "dinner", "currency": "VND", "minor": 250000}
+  ]},
+  {"input": "", "ok": false},
+  {"input": "cà phê", "ok": false},
+  {"input": "ba mươi lăm nghìn", "ok": false},
+  {"input": "phở năm mươi", "ok": false},
+  {"input": "phở 50", "ok": false},
+  {"input": "grab ba hai nghìn", "ok": false},
+  {"input": "áo một trăm hai nghìn", "ok": false},
+  {"input": "áo hai ba trăm nghìn", "ok": false},
+  {"input": "mua giày một triệu hai đôi", "ok": false},
+  {"input": "mua giày một triệu hai mươi", "ok": false},
+  {"input": "mua giày 1 triệu 25", "ok": false},
+  {"input": "mua giày một triệu hai trăm đồng", "ok": false},
+  {"input": "áo trăm hai nghìn", "ok": false},
+  {"input": "chợ vài trăm nghìn", "ok": false},
+  {"input": "chợ hai trăm nghìn năm ngoái", "ok": false},
+  {"input": "trà sữa 35 nghìn 2 ly", "ok": false},
+  {"input": "grab hai lần ba mươi nghìn", "ok": false},
+  {"input": "grab 2 lần 32 nghìn", "ok": false},
+  {"input": "hai vé mỗi vé năm mươi nghìn", "ok": false},
+  {"input": "sách mười hai đô rưỡi", "ok": false},
+  {"input": "sách mười đô canada", "ok": false},
+  {"input": "tiền nhà tháng mười hai triệu", "ok": false},
+  {"input": "tiền nhà tháng mười hai trăm năm mươi nghìn", "ok": false},
+  {"input": "điện thoại 15 20 triệu", "ok": false},
+  {"input": "xe 1 200 nghìn", "ok": false},
+  {"input": "cà phê, trà sữa 35 nghìn", "ok": false},
+  {"input": "cà phê 35 nghìn, trà sữa", "ok": false},
+  {"input": "cà phê 35 nghìn trà 20 nghìn đá", "ok": false},
+  {"input": "cà phê không nghìn", "ok": false},
+  {"input": "cho ba năm mươi nghìn", "ok": false},
+  {"input": "xăng tám mươi nghìn nghìn", "ok": false},
+  {"input": "nhà một triệu lẻ năm mươi nghìn", "ok": false},
+  {"input": "1.500 triệu tiền nhà", "ok": false},
+  {"input": "áo sáu trăm 35 nghìn", "ok": false},
+  {"input": "rau bảy đồng", "ok": false}
+]

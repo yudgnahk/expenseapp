@@ -39,6 +39,23 @@ func TestServiceUsesRulesFirst(t *testing.T) {
 	}
 }
 
+func TestServiceReadsSpokenAmounts(t *testing.T) {
+	p := &stubProvider{}
+	req := baseReq("hôm qua ăn trưa bốn mươi lăm nghìn grab ba mươi hai nghìn")
+	req.Kind = KindVoice
+	res, err := (&Service{Provider: p}).Parse(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.calls != 0 || len(res.Transactions) != 2 {
+		t.Fatalf("calls=%d res=%+v", p.calls, res)
+	}
+	first := res.Transactions[0]
+	if first.AmountMinor != 45000 || first.OccurredAt == nil || first.OccurredAt.Day() != 13 {
+		t.Errorf("first = %+v", first)
+	}
+}
+
 func TestServiceFallsBackToProviderAndValidates(t *testing.T) {
 	p := &stubProvider{sugs: []Suggestion{
 		{Kind: "expense", Amount: "50000", Currency: "vnd", CategoryKey: "food", OccurredAt: "2026-12-13T19:00:00+07:00", Note: "phở",
