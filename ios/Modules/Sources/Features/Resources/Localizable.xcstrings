@@ -1446,6 +1446,23 @@
         }
       }
     },
+    "csv.problem.cells": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many cells. Put quotes around amounts like \"35,000\""
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thừa ô. Hãy đặt số tiền như \"35,000\" trong ngoặc kép"
+          }
+        }
+      }
+    },
     "csv.problem.currency": {
       "extractionState": "manual",
       "localizations": {
@@ -1476,6 +1493,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ngày không rõ"
+          }
+        }
+      }
+    },
+    "csv.problem.repeatedID": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same id as another row. Clear the id to add it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trùng id với dòng khác. Xóa ô id nếu muốn thêm mới"
           }
         }
       }

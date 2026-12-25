@@ -3,7 +3,13 @@ import Foundation
 
 /// What a file's cells mean. A date or an amount that could be read two ways is reported, never guessed.
 extension EntryCSV {
-    public enum Problem: String, Sendable, CaseIterable { case date, type, amount, currency }
+    public enum Problem: String, Sendable, CaseIterable { 
+        case date, type, amount, currency
+        /// More cells than the header has columns, as when 35,000 was written without quotes.
+        case cells
+        /// The id of another row in the file with something else in it: a copied row.
+        case repeatedID
+    }
 
     enum DayOrder { case dayFirst, monthFirst }
 
@@ -50,7 +56,7 @@ extension EntryCSV {
 
         /// Nil when there is no such day, or when the order is needed and not known.
         func components(_ order: DayOrder?) -> DateComponents? {
-            guard isYearFirst || order != nil else { return nil }
+            guard isYearFirst || order != nil || first == second else { return nil }
             let isMonthFirst = isYearFirst || order == .monthFirst
             let parts = DateComponents(year: year, month: isMonthFirst ? first : second, day: isMonthFirst ? second : first,
                                        hour: hour ?? 12, minute: minute, second: second60)
@@ -60,35 +66,46 @@ extension EntryCSV {
                   EntryCSV.calendar(.gmt).component(.day, from: date) == day else { return nil }
             return parts
         }
+
+        /// Whether this is `moment`, as far as it goes: to the minute, or the day alone.
+        func says(_ moment: Date, _ order: DayOrder?, _ zone: TimeZone) -> Bool {
+            let known = EntryCSV.calendar(zone).dateComponents([.year, .month, .day, .hour, .minute], from: moment)
+            guard let parts = components(order) else { return false }
+            return parts.year == known.year && parts.month == known.month && parts.day == known.day
+                && (hour == nil || (parts.hour == known.hour && parts.minute == known.minute))
+        }
     }
 
-    /// 25/12/2026 anywhere in the file shows that its days come first.
-    static func dayOrder(of dates: [WrittenDate]) -> DayOrder? {
-        let slashed = dates.filter { !$0.isYearFirst }
-        switch (slashed.contains { $0.first > 12 }, slashed.contains { $0.second > 12 }) {
+    /// Whether the file's dates start with the day. 25/12/2026 anywhere shows it, and so do rows whose exact time fits
+    /// one order only. A few rows against many are dates the user changed.
+    static func dayOrder(of rows: [(date: WrittenDate, exact: Date?, zone: TimeZone)]) -> DayOrder? {
+        let rows = rows.filter { !$0.date.isYearFirst }
+        switch (rows.contains { $0.date.first > 12 }, rows.contains { $0.date.second > 12 }) {
         case (true, false): return .dayFirst
         case (false, true): return .monthFirst
-        default: return nil
+        case (true, true): return nil
+        case (false, false): break
         }
+        var days = 0, months = 0
+        for row in rows where row.date.first != row.date.second {
+            guard let exact = row.exact else { continue }
+            if row.date.says(exact, .dayFirst, row.zone) { days += 1 }
+            if row.date.says(exact, .monthFirst, row.zone) { months += 1 }
+        }
+        return days > 2 * months ? .dayFirst : months > 2 * days ? .monthFirst : nil
+    }
+
+    static func exactMoment(_ text: String) -> Date? {
+        (try? Date(text, strategy: exactTime())) ?? (try? Date(text, strategy: exactTime(fraction: false)))
     }
 
     /// When the entry happened. Excel rewrites `date` in its own style, so the exact time wins as long as `date`
     /// still says the same; a `date` the user changed wins over it.
-    static func moment(date text: String, exact: String, zone: TimeZone, order: DayOrder?) -> Date? {
-        let exact = (try? Date(exact, strategy: exactTime())) ?? (try? Date(exact, strategy: exactTime(fraction: false)))
+    static func moment(date text: String, exact: Date?, zone: TimeZone, order: DayOrder?) -> Date? {
         if text.isEmpty { return exact }
         guard let written = WrittenDate(text) else { return nil }
-        let calendar = calendar(zone)
-        if let exact {
-            let known = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: exact)
-            for order in [order.map { [$0] } ?? [.dayFirst, .monthFirst]].joined() {
-                if let parts = written.components(order), parts.year == known.year, parts.month == known.month,
-                   parts.day == known.day, written.hour == nil || (parts.hour == known.hour && parts.minute == known.minute) {
-                    return exact
-                }
-            }
-        }
-        return written.components(order).flatMap(calendar.date(from:))
+        if let exact, written.says(exact, order, zone) { return exact }
+        return written.components(order).flatMap(calendar(zone).date(from:))
     }
 
     /// "35.000", "35,000" and "35000" dong; "12.50", "12,5" and "1,234.50" dollars.

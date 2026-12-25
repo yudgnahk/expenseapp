@@ -187,6 +187,68 @@ import Testing
         #expect(report.badRows.map(\.problem) == [.date, .date, .type, .amount, .amount, .currency, .type])
     }
 
+    @Test func aChangedDateIsReadTheWayTheRestOfTheFileIs() async throws {
+        let store = try makeStore()
+        // No day after the 12th. The last date was moved from 4 March to 3 April, and is also 4 March the American way.
+        let report = try await importing("""
+        date,type,amount,currency,occurred_at
+        01/03/2026,expense,1,VND,2026-03-01T12:00:00+07:00
+        02/03/2026,expense,2,VND,2026-03-02T12:00:00+07:00
+        05/03/2026,expense,3,VND,2026-03-05T12:00:00+07:00
+        03/04/2026,expense,4,VND,2026-03-04T12:00:00+07:00
+        """, into: store)
+        #expect(report.added == 4)
+        #expect(try await store.recent().first?.occurredAt == (try at("2026-04-03T05:00:00.000Z")))
+    }
+
+    @Test func amountsWithoutQuotesAreReported() async throws {
+        let store = try makeStore()
+        let report = try await importing("""
+        date,type,currency,amount,note
+        2026-12-25,expense,VND,35,000
+        2026-12-25,expense,VND,1,500,000,phở
+        2026-12-25,expense,USD,12,50
+        2026-12-25,expense,VND,"35,000",phở
+        """, into: store)
+        #expect(report.added == 1)
+        #expect(report.badRows.map(\.problem) == [.amount, .cells, .amount])
+    }
+
+    @Test func aCopiedRowIsReported() async throws {
+        let store = try makeStore()
+        let id = "01a2ac65-4726-767d-9623-09b86db29a18"
+        let report = try await importing("""
+        id,date,type,amount,currency
+        \(id),2026-12-25,expense,45000,VND
+        \(id),2026-12-25,expense,45000,VND
+        \(id),2026-12-25,expense,99000,VND
+        """, into: store)
+        #expect(report == CSVImportReport(added: 1, alreadyThere: 1, badRows: [.init(line: 4, problem: .repeatedID)]))
+    }
+
+    @Test func namesThatDifferInMarksOrCurrencyStayApart() async throws {
+        let old = try makeStore()
+        let now = Date()
+        let wallets = [("Ví Mẹ", "VND"), ("Ví Mẻ", "VND"), ("Tiền mặt", "VND"), ("Tiền mặt", "USD")].map {
+            PaymentMethodRecord(name: $0.0, kind: .cash, currency: $0.1, now: now)
+        }
+        for wallet in wallets { try await old.save(wallet) }
+        let categories = ["Bạn", "Bán"].enumerated().map { i, name in
+            CategoryRecord(id: UUIDv7.make(), systemKey: nil, kind: .expense, name: name, icon: "tag", color: "#000000",
+                           sortOrder: 50 + i, isArchived: false, createdAt: now, updatedAt: now, deletedAt: nil, version: 1)
+        }
+        try await old.database.writer.write { db in for category in categories { try category.insert(db) } }
+        try await old.add(wallets.enumerated().map { i, wallet in
+            TransactionRecord(money: Money(minor: 1, currency: .vnd), occurredAt: try at("2026-12-25T00:00:00.000Z"),
+                              categoryId: categories[i % 2].id, paymentMethodId: wallet.id)
+        })
+        let new = try makeStore()
+        let data = try await old.exportCSV(separator: .comma, categoryName: Self.vietnamese).data
+        let report = try await new.importCSV(data, isPreview: false, categoryName: Self.vietnamese)
+        #expect(report.newWallets.count == 4 && report.newCategories.count == 2)
+        #expect(try await seen(new) == seen(old))
+    }
+
     @Test func otherFilesAreRefused() async throws {
         let store = try makeStore()
         await #expect(throws: CSVImportFailure.missingColumns(["type", "amount", "currency"])) {
@@ -219,7 +281,9 @@ import Testing
         ("6/7/2026 09:00", nil), ("hôm qua", nil), ("26-12-05", nil), ("2026-13-01", nil), ("2026-12-05 25:00", nil),
     ] as [(String, String?)])
     func readsDates(text: String, expected: String?) throws {
-        let moment = EntryCSV.moment(date: text, exact: "2026-12-05T00:30:05.123+07:00", zone: hanoi, order: nil)
+        let exact = EntryCSV.exactMoment("2026-12-05T00:30:05.123+07:00")
+        let order = EntryCSV.dayOrder(of: EntryCSV.WrittenDate(text).map { [($0, exact, hanoi)] } ?? [])
+        let moment = EntryCSV.moment(date: text, exact: exact, zone: hanoi, order: order)
         #expect(moment == (try expected.map(at)))
     }
 

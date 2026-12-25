@@ -217,6 +217,8 @@ extension EntryCSV.Problem {
         case .type: "csv.problem.type"
         case .amount: "csv.problem.amount"
         case .currency: "csv.problem.currency"
+        case .cells: "csv.problem.cells"
+        case .repeatedID: "csv.problem.repeatedID"
         }
     }
 }

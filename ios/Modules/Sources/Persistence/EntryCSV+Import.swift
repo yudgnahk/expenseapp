@@ -49,6 +49,7 @@ extension TransactionStore {
 private struct EntryFile {
     let rows: [CSVText.Row]
     private let index: [EntryCSV.Column: Int]
+    private let width: Int
 
     init(_ all: [CSVText.Row]) throws {
         let header = all.first?.cells.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() } ?? []
@@ -58,6 +59,7 @@ private struct EntryFile {
         let missing = needed.filter { index[$0] == nil }
         guard missing.isEmpty else { throw CSVImportFailure.missingColumns(missing.map(\.rawValue)) }
         self.index = index
+        width = header.count
         rows = Array(all.dropFirst())
     }
 
@@ -70,10 +72,22 @@ private struct EntryFile {
         raw(column, row).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    func zone(_ row: CSVText.Row) -> TimeZone? { TimeZone(identifier: cell(.timeZone, row)) }
+
+    func hasExtraCells(_ row: CSVText.Row) -> Bool {
+        row.cells.dropFirst(width).contains { !$0.allSatisfy(\.isWhitespace) }
+    }
+
+    /// 12,50 written without quotes: "50" landed in the next column.
+    func hasSplitAmount(_ row: CSVText.Row) -> Bool {
+        guard let next = index[.amount].map({ $0 + 1 }), next < row.cells.count else { return false }
+        return (1...3).contains(row.cells[next].count) && row.cells[next].allSatisfy(\.isNumber)
+    }
+
     /// Text the user or a shop wrote, exactly as it was. Nil when empty.
     func words(_ column: EntryCSV.Column, _ row: CSVText.Row) -> String? {
         let text = EntryCSV.unguarded(raw(column, row))
-        return text.isEmpty ? nil : text
+        return text.allSatisfy(\.isWhitespace) ? nil : text
     }
 }
 
@@ -89,6 +103,7 @@ private struct EntryImporter {
     private var wallets: [PaymentMethodRecord]
     /// How often a row without an id came by, so two equal coffees stay two.
     private var seen: [[String]: Int] = [:]
+    private var rowsByID: [UUID: [String]] = [:]
 
     init(_ db: Database, file: EntryFile, zone: TimeZone, now: Date, categoryName: @escaping (CategoryRecord) -> String) throws {
         self.db = db
@@ -96,7 +111,11 @@ private struct EntryImporter {
         self.zone = zone
         self.now = now
         self.categoryName = categoryName
-        order = EntryCSV.dayOrder(of: file.rows.compactMap { EntryCSV.WrittenDate(file.cell(.date, $0)) })
+        order = EntryCSV.dayOrder(of: file.rows.compactMap { row in
+            EntryCSV.WrittenDate(file.cell(.date, row)).map {
+                ($0, EntryCSV.exactMoment(file.cell(.occurredAt, row)), file.zone(row) ?? zone)
+            }
+        })
         categories = try CategoryRecord.filter(Column("deleted_at") == nil).order(Column("sort_order")).fetchAll(db)
         wallets = try PaymentMethodRecord.filter(Column("deleted_at") == nil).order(Column("created_at")).fetchAll(db)
     }
@@ -108,14 +127,17 @@ private struct EntryImporter {
     }
 
     private mutating func add(_ row: CSVText.Row) throws -> EntryCSV.Problem? {
+        if file.hasExtraCells(row) { return .cells }
         guard let kind = TransactionKind(rawValue: file.cell(.type, row).lowercased()) else { return .type }
         guard let currency = Currency(code: file.cell(.currency, row)) else { return .currency }
-        guard let minor = EntryCSV.minorUnits(file.cell(.amount, row), currency) else { return .amount }
-        let zone = TimeZone(identifier: file.cell(.timeZone, row)) ?? zone
-        guard let moment = EntryCSV.moment(date: file.cell(.date, row), exact: file.cell(.occurredAt, row), zone: zone, order: order)
-        else { return .date }
+        guard !file.hasSplitAmount(row), let minor = EntryCSV.minorUnits(file.cell(.amount, row), currency) else { return .amount }
+        let zone = file.zone(row) ?? zone
+        let exact = EntryCSV.exactMoment(file.cell(.occurredAt, row))
+        guard let moment = EntryCSV.moment(date: file.cell(.date, row), exact: exact, zone: zone, order: order) else { return .date }
 
-        let id = UUID(uuidString: file.cell(.id, row)) ?? stableID(row, kind, minor, currency, moment, zone)
+        let writtenID = UUID(uuidString: file.cell(.id, row))
+        if let writtenID, let other = rowsByID.updateValue(row.cells, forKey: writtenID), other != row.cells { return .repeatedID }
+        let id = writtenID ?? stableID(row, kind, minor, currency, moment, zone)
         if var known = try TransactionRecord.filter(Column("id") == id.databaseText).fetchOne(db) {
             guard known.deletedAt != nil, known.mergedIntoId == nil else {
                 report.alreadyThere += 1
@@ -156,8 +178,8 @@ private struct EntryImporter {
         let key = file.cell(.categoryKey, row)
         if !key.isEmpty, let known = categories.first(where: { $0.systemKey == key && $0.kind == kind }) { return known.id }
         guard let name = file.words(.category, row) else { return nil }
-        let folded = MerchantRules.fold(name)
-        if let known = categories.first(where: { $0.kind == kind && MerchantRules.fold(categoryName($0)) == folded }) { return known.id }
+        let sameKind = categories.filter { $0.kind == kind }
+        if let known = match(name, in: sameKind, row, name: categoryName) { return known.id }
         let new = CategoryRecord(
             id: UUIDv7.make(now: now), systemKey: nil, kind: kind, name: name, icon: "tag", color: "#6B7280",
             sortOrder: (categories.map(\.sortOrder).max() ?? 0) + 1, isArchived: false,
@@ -168,18 +190,30 @@ private struct EntryImporter {
         return new.id
     }
 
-    /// By name and, where the file has them, kind and last digits. Otherwise a new wallet.
+    /// "Bạn" and "Bán" are two names. Only a list made by hand, without ids, may leave the marks out,
+    /// and only when one name fits.
+    private func match<T>(_ name: String, in all: [T], _ row: CSVText.Row, name nameOf: (T) -> String) -> T? {
+        if let same = all.first(where: { nameOf($0).lowercased() == name.lowercased() }) { return same }
+        guard file.cell(.id, row).isEmpty else { return nil }
+        let folded = MerchantRules.fold(name)
+        let close = all.filter { MerchantRules.fold(nameOf($0)) == folded }
+        return close.count == 1 ? close.first : nil
+    }
+
+    /// By name and, where the file has them, kind, last digits and currency. Otherwise a new wallet.
     private mutating func wallet(_ row: CSVText.Row, _ currency: Currency) throws -> UUID? {
         guard let name = file.words(.wallet, row) else { return nil }
-        let folded = MerchantRules.fold(name)
         let kind = PaymentMethodKind(rawValue: file.cell(.walletKind, row).lowercased())
         let last4 = EntryCSV.last4(file.cell(.walletLast4, row))
-        if let known = wallets.first(where: {
-            MerchantRules.fold($0.name) == folded && (kind == nil || $0.kind == kind) && (last4 == nil && kind == nil || $0.last4 == last4)
-        }) { return known.id }
+        let walletCurrency = Currency(code: file.cell(.walletCurrency, row))
+        let fitting = wallets.filter {
+            (kind == nil || $0.kind == kind) && (last4 == nil && kind == nil || $0.last4 == last4)
+                && (walletCurrency == nil || $0.currency == walletCurrency?.code)
+        }
+        if let known = match(name, in: fitting, row, name: \.name) { return known.id }
         let new = PaymentMethodRecord(
             id: UUIDv7.make(now: now), name: name, kind: kind ?? (last4 == nil ? .cash : .card), last4: last4,
-            currency: Currency(code: file.cell(.walletCurrency, row))?.code ?? currency.code, now: now)
+            currency: (walletCurrency ?? currency).code, now: now)
         try new.insert(db)
         wallets.append(new)
         report.newWallets.append(name)
