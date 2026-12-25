@@ -145,7 +145,8 @@ public struct BudgetReport: Sendable, Equatable {
     }
 
     /// Walks from the budget's first month, because each month may add what the one before left over.
-    private static func status(_ id: BudgetStatus.ID, rows: [BudgetRecord], spent: [BudgetMonth: Int64], month: BudgetMonth) -> BudgetStatus? {
+    private static func status(_ id: BudgetStatus.ID, rows: [BudgetRecord], spent: [BudgetMonth: Int64],
+                               month: BudgetMonth) -> BudgetStatus? {
         let steps = rows.compactMap { row in BudgetMonth(row.fromMonth).map { (from: $0, row: row) } }.sorted { $0.from < $1.from }
         guard let currency = Currency(code: id.currency), var current = steps.first?.from, current <= month else { return nil }
         var left: Int64 = 0
@@ -156,7 +157,8 @@ public struct BudgetReport: Sendable, Equatable {
             let used = spent[current] ?? 0
             if current == month {
                 func money(_ minor: Int64) -> Money { Money(minor: minor, currency: currency) }
-                return BudgetStatus(id: id, amount: money(row.amountMinor), rollsOver: row.rollsOver, carried: money(carried), spent: money(used))
+                return BudgetStatus(id: id, amount: money(row.amountMinor), rollsOver: row.rollsOver,
+                                    carried: money(carried), spent: money(used))
             }
             left = row.amountMinor + carried - used
             current = current.next
@@ -197,7 +199,8 @@ extension TransactionStore {
     }
 
     /// Sets the budget from this month on. Earlier months keep the amount they had.
-    public func setBudget(categoryId: UUID?, money: Money, rollsOver: Bool, now: Date = Date(), timeZone: TimeZone = .current) async throws {
+    public func setBudget(categoryId: UUID?, money: Money, rollsOver: Bool,
+                          now: Date = Date(), timeZone: TimeZone = .current) async throws {
         let month = BudgetMonth(now, in: timeZone)
         try await database.writer.write { db in
             let rows = try Self.budgetRows(categoryId, currency: money.currency.code, db)

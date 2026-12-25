@@ -146,7 +146,8 @@ import Testing
         try AppDatabase.migrator.migrate(queue, upTo: "v2-auto-log")
         try queue.write { db in
             let food = try #require(try CategoryRecord.filter(Column("system_key") == "food").fetchOne(db))
-            let main = TransactionRecord(money: Money(minor: 45_000, currency: .vnd), categoryId: food.id, merchant: "Pho So 8", source: .applepay)
+            let main = TransactionRecord(money: Money(minor: 45_000, currency: .vnd), categoryId: food.id,
+                                         merchant: "Pho So 8", source: .applepay)
             var extra = TransactionRecord(money: Money(minor: 45_000, currency: .vnd), source: .notification, sourceApp: "Bank A")
             extra.mergedIntoId = main.id
             try main.insert(db)
