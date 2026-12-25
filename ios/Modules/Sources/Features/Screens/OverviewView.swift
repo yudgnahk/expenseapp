@@ -23,6 +23,7 @@ struct OverviewView: View {
             }
 
             AttentionSection(model: model)
+            BudgetSection(model: model)
 
             Section {
                 TextField(text: $quickText) { Text(l: "overview.quickPlaceholder") }

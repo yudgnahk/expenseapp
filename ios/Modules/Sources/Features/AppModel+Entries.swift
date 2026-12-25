@@ -37,7 +37,8 @@ extension AppModel {
         }
     }
 
-    private func saved(_ work: () async throws -> Bool) async -> Bool {
+    /// Runs the work and reports an error. False when nothing was saved.
+    func saved(_ work: () async throws -> Bool) async -> Bool {
         do {
             return try await work()
         } catch {
