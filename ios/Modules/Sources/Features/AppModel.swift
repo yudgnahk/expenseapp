@@ -27,6 +27,8 @@ public final class AppModel {
 
     /// How every budget stands this month.
     public internal(set) var budgets = BudgetReport.empty
+    /// Costs that come back, the nearest due day first.
+    public internal(set) var recurring: [RecurringStatus] = []
 
     /// Nil in previews: no auto-logging and no reminders.
     @ObservationIgnored let autoLogger: AutoLogger?
@@ -34,6 +36,7 @@ public final class AppModel {
     @ObservationIgnored var autoLogObservations: [Task<Void, Never>] = []
     @ObservationIgnored var budgetData = BudgetData()
     @ObservationIgnored var budgetObservations: [Task<Void, Never>] = []
+    @ObservationIgnored var recurringObservations: [Task<Void, Never>] = []
     @ObservationIgnored let store: TransactionStore
     @ObservationIgnored let api: APIClient?
     @ObservationIgnored private var observation: Task<Void, Never>?
@@ -66,6 +69,7 @@ public final class AppModel {
         }
         observeAutoLog()
         observeBudgets()
+        observeRecurring()
     }
 
     private func apply(recent list: [TransactionRecord]) async {

@@ -5,10 +5,11 @@ import Foundation
 import Persistence
 @preconcurrency import UserNotifications
 
-/// Turns the reminder plan into local notifications. Nothing leaves the phone.
+/// Turns the reminder plans, for card statements and recurring costs, into local notifications. Nothing leaves the phone.
 public enum CardReminderScheduler {
     /// iOS keeps at most 64 pending notifications for an app.
     private static let limit = 40
+    private static let recurringLimit = 20
 
     /// Asks once; iOS remembers the answer.
     static func requestPermission() async -> Bool {
@@ -19,7 +20,8 @@ public enum CardReminderScheduler {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized
     }
 
-    /// Replaces every card reminder with the current plan, so a paid statement stops reminding.
+    /// Finds which bills new entries have paid, then replaces every reminder with the current plan,
+    /// so a paid statement or bill stops reminding.
     public static func refresh(database: AppDatabase, now: Date = Date(), timeZone: TimeZone = .current) async throws {
         try await queue.run { try await replaceAll(database: database, now: now, timeZone: timeZone) }
     }
@@ -40,17 +42,26 @@ public enum CardReminderScheduler {
 
     private static func replaceAll(database: AppDatabase, now: Date, timeZone: TimeZone) async throws {
         let open = try await CardStore(database: database).open(now: now, timeZone: timeZone)
+        let recurring = RecurringStore(database: database, timeZone: timeZone)
+        try await recurring.settle(now: now)
+        let bills = try await recurring.statuses(now: now)
         let center = UNUserNotificationCenter.current()
 
-        let planned = Array(ReminderPlan.reminders(for: open, now: now, timeZone: timeZone).prefix(limit))
+        let cardReminders = ReminderPlan.reminders(for: open, now: now, timeZone: timeZone).prefix(limit)
+        let billReminders = try await recurring.reminders(now: now).prefix(recurringLimit)
+        let planned = cardReminders.map { (id: $0.id, fireAt: $0.fireAt, content: content(for: $0)) }
+            + billReminders.map { (id: $0.id, fireAt: $0.fireAt, content: content(for: $0)) }
         let stale = await center.pendingNotificationRequests().map(\.identifier).filter { id in
-            id.hasPrefix(ReminderPlan.idPrefix) && !planned.contains { $0.id == id }
+            isOurs(id) && !planned.contains { $0.id == id }
         }
         center.removePendingNotificationRequests(withIdentifiers: stale)
 
         let stillOpen = open.map { ReminderPlan.idPrefix + $0.id.databaseText }
+            + bills.flatMap { bill in
+                (bill.overdue + [bill.next].compactMap { $0 }).map { RecurringReminderPlan.idPrefix(bill.id, $0) }
+            }
         let settled = await center.deliveredNotifications().map(\.request.identifier).filter { id in
-            id.hasPrefix(ReminderPlan.idPrefix) && !stillOpen.contains { id.hasPrefix($0) }
+            isOurs(id) && !stillOpen.contains { id.hasPrefix($0) }
         }
         center.removeDeliveredNotifications(withIdentifiers: settled)
 
@@ -61,8 +72,25 @@ public enum CardReminderScheduler {
         for reminder in planned {
             let when = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireAt)
             let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
-            try await center.add(UNNotificationRequest(identifier: reminder.id, content: content(for: reminder), trigger: trigger))
+            try await center.add(UNNotificationRequest(identifier: reminder.id, content: reminder.content, trigger: trigger))
         }
+    }
+
+    private static func isOurs(_ id: String) -> Bool {
+        id.hasPrefix(ReminderPlan.idPrefix) || id.hasPrefix(RecurringReminderPlan.idPrefix)
+    }
+
+    private static func content(for reminder: RecurringReminder) -> UNNotificationContent {
+        let content = UNMutableNotificationContent()
+        let name = reminder.item.name
+        content.title = switch reminder.daysLeft {
+        case 0: String(format: L("recurring.reminder.today"), name)
+        case 1: String(format: L("recurring.reminder.tomorrow"), name)
+        default: String(format: L("recurring.reminder.days"), name, reminder.daysLeft)
+        }
+        content.body = String(format: L("recurring.reminder.body"), reminder.item.money?.formatted() ?? "")
+        content.sound = .default
+        return content
     }
 
     private static func content(for reminder: CardReminder) -> UNNotificationContent {
