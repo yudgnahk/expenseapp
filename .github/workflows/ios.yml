@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   lint:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 15
     defaults:
       run:
@@ -24,9 +24,8 @@ jobs:
         run: swiftlint lint --quiet
 
   build-and-test:
-    # The plan targets iOS 18+ built with the current Xcode. If this runner
-    # label is not available yet, use macos-15.
-    runs-on: macos-26
+    # Has the same Xcode as macos-26, whose runners often wait an hour or more.
+    runs-on: macos-15
     timeout-minutes: 45
     defaults:
       run:
@@ -62,6 +61,12 @@ jobs:
               | grep -h -o 'SPIKE[0-9]: [^"\\]*' | awk '!seen[$0]++' | grep . || echo "no SPIKE lines"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Image reading results
+        if: always()
+        # As notices, so they can be read on the run page without opening the log.
+        run: |
+          cat "$RUNNER_TEMP/module-tests.log" "$RUNNER_TEMP/console.log" 2>/dev/null \
+            | grep -h -o 'IMAGES: [^"\\]*' | awk '!seen[$0]++' | sed 's/^/::notice title=Drawn screens::/' || true
       - name: Generate the Xcode project
         run: xcodegen generate
       - name: Build the app

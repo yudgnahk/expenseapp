@@ -20,6 +20,9 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-23 | Notification text stays on the phone for 30 days; one-time codes are never stored | Lets the user recover something left out by mistake. |
 | 2026-12-25 | Setup is a guided flow in the app: Apple Pay first, then bank notifications, each ending with one test run. One shortcut serves all banks; the app works out bank, card and category | Owner asked for step-by-step instructions. iOS makes the user add, switch on and allow by hand, so the flow cuts everything else. |
 | 2026-12-25 | A run with every box empty is a connection test and logs nothing; an Apple Pay run without an amount asks the user | Nothing is dropped silently. |
+| 2026-12-25 | Text in screenshots and receipt photos is read on the phone with Vision, then by rules; the image and its text are never stored or sent | No AI cost, works offline and without Apple Intelligence. Proposed; the owner has not confirmed it yet. |
+| 2026-12-25 | Each image is read twice, at two widths; when the readings disagree on a number the user picks | Developers report dropped lines and wrong digits from Vision on real iPhones with iOS 27. |
+| 2026-12-25 | The screenshot shortcut saves only one clear, new payment. Several payments, several figures, unfinished payments, top-ups and card repayments open the app and save nothing | A question is better than a wrong amount. |
 
 ## Open risks
 
@@ -28,3 +31,5 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 - What text a String parameter receives from the whole Notification variable: not documented. The four separate boxes stay as the fallback.
 - Whether "Always Allow" sticks for a ready-made shortcut (one developer reported that it did not, iOS 18).
 - Whether a shared iCloud link keeps the automation and this app's action after someone else adds it. Test on two iPhones.
+- How well Vision reads real bank screens on iOS 27. The Simulator does not show the reported misreadings; only the owner's iPhone can tell.
+- Whether iOS lets the screenshot shortcut bring the app to the front. If not, it asks the user to open it.
