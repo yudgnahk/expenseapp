@@ -69,7 +69,7 @@ public struct RootView: View {
 
     /// A widget asked for the log form. The form takes the link from the inbox.
     private func showWaitingLink() {
-        guard isReady, model.hasCompletedOnboarding, LinkInbox.shared.pending != nil else { return }
+        guard isReady, model.hasCompletedOnboarding, LinkInbox.shared.hasFresh() else { return }
         showingLog = true
     }
 }
