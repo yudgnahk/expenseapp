@@ -22,6 +22,8 @@ struct Row {
     /// The tallest piece: the amount paid is often the biggest thing on the screen.
     var height: Double
     var amounts: [Amount] = []
+    /// Money in a currency the app does not have, which is never read as đồng.
+    var hasForeignMoney = false
 
     init(pieces: [TextPiece]) {
         func joined(_ text: (TextPiece) -> String) -> NotificationText {
@@ -34,6 +36,9 @@ struct Row {
     }
 
     var folded: String { text.folded as String }
+
+    /// The texts that stood apart on the line, such as a total and the button beside it.
+    var parts: [NotificationText] { (text.original as String).components(separatedBy: "  ").map { NotificationText($0) } }
 
     /// The words of the row without its amounts, dates and times.
     func words(without extra: [NSRange] = []) -> String {
@@ -52,6 +57,8 @@ struct AmountFinder {
     /// For numbers with no currency beside them.
     var currency: Currency
     var defaultCurrency: Currency
+    /// What "$" stands for in this image.
+    private var dollar: Currency
 
     init(_ rows: [Row], defaultCurrency: Currency) {
         self.defaultCurrency = defaultCurrency
@@ -60,7 +67,11 @@ struct AmountFinder {
         let foreign = ["$": "", "usd": "USD", "nzd": "NZD", "aud": "AUD", "eur": "EUR", "€": "EUR", "£": "GBP", "gbp": "GBP",
                        "thb": "THB", "sgd": "SGD", "jpy": "JPY", "¥": "JPY", "krw": "KRW", "cny": "CNY"]
             .filter { all.has(#"(?<![a-z])"# + NSRegularExpression.escapedPattern(for: $0.key) + #"(?![a-z])"#) }
-        let codes = Set(foreign.values.map { $0.isEmpty ? Self.dollar(defaultCurrency).code : $0 })
+        // "Total NZD  $12.50": the one dollar named in the image, or else the user's own.
+        let named = foreign.values.filter { ["USD", "NZD", "AUD", "SGD"].contains($0) }
+        dollar = named.count == 1 ? Currency(code: named.first ?? "") ?? .usd : Self.dollar(defaultCurrency)
+        let dollarCode = dollar.code
+        let codes = Set(foreign.values.map { $0.isEmpty ? dollarCode : $0 })
         currency = !hasDong && codes.count == 1 ? codes.first.flatMap { Currency(code: $0) } ?? defaultCurrency : defaultCurrency
     }
 
@@ -84,7 +95,7 @@ struct AmountFinder {
             out = (out as NSString).replacingCharacters(in: range, with: fixed)
         }
         out = out.replacingOccurrences(of: #"(?<=[0-9][.,]) (?=[0-9]{3}(?![0-9.,]))"#, with: "", options: .regularExpression)
-        let spaced = #"(?<![0-9.,])[0-9]{1,3}(?: [0-9]{3}){1,3}(?=\s?(?:VND|VNĐ|vnđ|đ|₫|đồng)(?![\p{L}0-9]))"#
+        let spaced = #"(?<![0-9.,])[0-9]{1,3}(?:[.,][0-9]{3})*(?: [0-9]{3}){1,3}(?=\s?(?:VND|VNĐ|vnđ|đ|₫|đồng)(?![\p{L}0-9]))"#
         for range in ranges(spaced, in: out) {
             let number = (out as NSString).substring(with: range).replacingOccurrences(of: " ", with: ".")
             out = (out as NSString).replacingCharacters(in: range, with: number)
@@ -105,11 +116,16 @@ struct AmountFinder {
     private static let codes = "vnd|usd|nzd|aud|eur|gbp|sgd|thb|jpy|krw|cny"
     /// Groups: 1 and 3 sign, 2 currency before, 4 number, 5 unit (k, triệu), 6 currency after.
     private static let pattern = #"(?<![a-z0-9.,/:*#])([+\-−–]\s?)?(?:(\#(codes)|nz\$|us\$|a\$|s\$|\$|€|£|¥|₫)\s?)?([+\-−–]\s?)?"#
-        + #"([0-9]+(?:[.,][0-9]+)*)(?:\s?(k|nghin|ngan|trieu|tr)(?![a-z0-9]))?(?:\s?(\#(codes)|dong|d|₫)(?![a-z0-9]))?"#
-        + #"(?![0-9%a-z]|\s?%|[/:.,\-][0-9])"#
+        + #"([0-9]+(?:[.,][0-9]+)*)(?:\s?(k|nghin|ngan|trieu|tr)(?![a-z0-9]))?(?:\s?(\#(codes)|dong|d|₫)(?![a-z0-9])|(?!-[0-9]))"#
+        + #"(?![0-9%a-z]|\s?%|[/:.,][0-9])"#
     /// Codes, phone and account numbers can look like "123.456.789".
-    private static let notMoney = #"\b(?:hotline|tel|phone|sdt|dien thoai|mst|ma so thue|stk|(?:so )?(?:tk|tai khoan)|account(?: number| no)?|ref|trace"#
+    private static let notMoney = #"\b(?:hotline|tong dai|cskh|tel|phone|sdt|dien thoai|mst|ma so thue|stk|(?:so )?(?:tk|tai khoan)|account(?: number| no)?|ref|trace"#
         + #"|(?:ma|so) (?:gd|giao dich|tham chieu|hoa don|hd|don(?: hang)?|the))\b[^0-9\n]{0,14}[0-9][0-9 .\-]{3,}"#
+
+    /// Other people's money, so that "Rp 150.000" and "HK$1,200.00" are not taken for đồng or US dollars.
+    static let foreignMoney = #"(?<![a-z0-9])(?:(?!nz\$|us\$|[as]\$)[a-z]{1,3}\$|(?:\#(foreignCodes))(?![a-z])|[₩₹₱₽₺฿₭])\s*\$?\s?[0-9][0-9.,]*"#
+        + #"|(?<![a-z0-9.,])[0-9][0-9.,]*\s?(?:(?:\#(foreignCodes))(?![a-z0-9])|[₩₹₱₽₺฿₭])"#
+    private static let foreignCodes = "rp|idr|hkd|cad|chf|inr|php|myr|rm|twd|ntd|brl|sek|nok|dkk|lak|khr|aed|rub|mxn|zar|pln|rmb|kr"
 
     func amounts(in row: Row) -> [Row.Amount] {
         let first = amounts(in: row.text)
@@ -128,7 +144,9 @@ struct AmountFinder {
 
     private func amounts(in text: NotificationText) -> [Row.Amount] {
         let masked = NSMutableString(string: text.folded as String)
-        for range in text.matches(Self.notMoney).map(\.range) + DateFinder.dates(in: text).map(\.range) + DateFinder.times(in: text).map(\.range) {
+        for range in text.matches(Self.notMoney).map(\.range) + DateFinder.dates(in: text).map(\.range)
+            + DateFinder.times(in: text).map(\.range)
+            + text.matches(Self.foreignMoney).map(\.range) {
             masked.replaceCharacters(in: range, with: String(repeating: "_", count: range.length))
         }
         return NotificationText(masked as String).matches(Self.pattern).compactMap { match in
@@ -145,17 +163,30 @@ struct AmountFinder {
             // "0123.456.789" is a phone number; "35000" may be a total, "12" is a count.
             if isBare, number.count < 4 || number.hasPrefix("0") || !number.allSatisfy(\.isNumber) { return nil }
 
-            let sign = (group(1) ?? group(3))?.first.map { $0 == "+" ? Character("+") : "-" }
-            return money(number, unit: unit, code: prefix ?? suffix).map {
-                Row.Amount(money: $0, range: match.range, sign: sign, isBare: isBare)
+            let before = masked.substring(to: match.range.location)
+            guard let money = money(number, unit: unit, code: prefix ?? suffix) else { return nil }
+            var amount = Row.Amount(money: money, range: match.range, sign: Self.sign(group(1) ?? group(3), after: before), isBare: isBare)
+            // "1 250.000": one item at 250.000, or 1.250.000 with its first mark lost.
+            if number.range(of: #"^[0-9]{3}[.,]"#, options: .regularExpression) != nil,
+               let lead = before.range(of: #"(?<![0-9.,])[1-9][0-9]{0,2} $"#, options: .regularExpression) {
+                amount.second = self.money(before[lead].trimmingCharacters(in: .whitespaces) + "." + number, unit: unit, code: prefix ?? suffix)
             }
+            return amount
         }
+    }
+
+    /// A dash with a space on both sides, or right after another amount, separates: "99.000đ - 199.000đ".
+    private static func sign(_ written: String?, after before: String) -> Character? {
+        guard let written, let first = written.first else { return nil }
+        if first == "+" { return "+" }
+        let isSeparator = before.range(of: written.count > 1 ? #"\S ?$"# : #"[0-9kd₫]$"#, options: .regularExpression) != nil
+        return isSeparator ? nil : "-"
     }
 
     private func money(_ number: String, unit: String?, code: String?) -> Money? {
         let known: Currency = switch code {
         case nil: currency
-        case "$": Self.dollar(defaultCurrency)
+        case "$": dollar
         case "nz$": Currency(code: "NZD") ?? currency
         case "us$": Currency(code: "USD") ?? currency
         case "a$": Currency(code: "AUD") ?? currency
