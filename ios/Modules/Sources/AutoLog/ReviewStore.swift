@@ -76,12 +76,15 @@ public struct ReviewStore: Sendable {
                 if filled.contains("note"), main.note == extra.note { main.note = nil }
                 if filled.contains("payment_method_id"), main.paymentMethodId == extra.paymentMethodId { main.paymentMethodId = nil }
                 if filled.contains("card_last4"), main.cardLast4 == extra.cardLast4 { main.cardLast4 = nil }
+                if filled.contains("category_id"), main.categoryId == extra.categoryId { main.categoryId = nil }
                 main.updatedAt = now
                 main.version += 1
                 try main.update(db)
             }
             extra.mergedIntoId = nil
             extra.mergeFilled = nil
+            // The shop may have been given a category while this report was hidden.
+            if extra.categoryId == nil { extra.categoryId = try MerchantRules.category(for: extra.merchant, kind: extra.kind, db) }
             extra.updatedAt = now
             extra.version += 1
             try extra.update(db)
