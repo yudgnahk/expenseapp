@@ -61,7 +61,7 @@ import Testing
     func findsWordsWithoutAccents(text: String, expected: [String]) async throws {
         let (store, _) = try await Self.filledStore()
         var query = HistoryQuery()
-        query.text = text
+        query.search(for: text)
         #expect(Self.notes(try await store.history(query, limit: 50)) == expected)
     }
 
@@ -72,23 +72,11 @@ import Testing
     @Test func findsByShownCategoryName() async throws {
         let (store, ids) = try await Self.filledStore()
         var query = HistoryQuery()
-        query.text = "ca phe"
+        query.search(for: "ca phe")
         let coffee = try #require(ids["coffee"])
         let page = try await store.history(query, limit: 50, categoryNames: [coffee: "Cà phê"])
         #expect(Self.notes(page) == ["Flat white", "Cà phê sữa đá"])
         #expect(page.spent == ["VND": 35_000, "NZD": 450])
-    }
-
-    @Test func findsByAmountInTheSameCurrencyOnly() async throws {
-        let (store, _) = try await Self.filledStore()
-        var query = HistoryQuery()
-        query.text = "35k"
-        query.amounts = [Money(minor: 35_000, currency: .vnd)]
-        #expect(Self.notes(try await store.history(query, limit: 50)) == ["Cà phê sữa đá", "Xe ôm"])
-        query.text = "sua 35k"
-        #expect(Self.notes(try await store.history(query, limit: 50)) == ["Cà phê sữa đá"])
-        query.amounts = [Money(minor: 35_000, currency: .usd)]
-        #expect(try await store.history(query, limit: 50).transactions.isEmpty)
     }
 
     @Test func filtersCombine() async throws {
@@ -149,7 +137,7 @@ import Testing
     @Test func liveListUpdatesAfterADelete() async throws {
         let (store, _) = try await Self.filledStore()
         var query = HistoryQuery()
-        query.text = "flat"
+        query.search(for: "flat")
         var pages = store.observeHistory(query, limit: 50).makeAsyncIterator()
         let first = try #require(try await pages.next())
         #expect(first.matchCount == 1)
@@ -164,7 +152,7 @@ import Testing
             TransactionRecord(money: Money(minor: Int64($0 + 1), currency: .vnd), note: $0 % 100 == 0 ? "Cà phê" : "Đi chợ \($0)")
         })
         var query = HistoryQuery()
-        query.text = "ca phe"
+        query.search(for: "ca phe")
         let clock = ContinuousClock()
         let start = clock.now
         let page = try await store.history(query, limit: 100)

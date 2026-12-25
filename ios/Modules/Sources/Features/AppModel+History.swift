@@ -29,8 +29,11 @@ struct HistoryFilter: Equatable {
 extension AppModel {
     func query(for filter: HistoryFilter) -> HistoryQuery {
         var query = HistoryQuery()
-        query.text = filter.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        query.amounts = AmountParser.findAll(in: query.text, defaultCurrency: primaryCurrency).map(\.money)
+        let text = filter.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // An amount without a currency may be in any of them.
+        query.search(for: text, amounts: Currency.supported.flatMap { currency in
+            AmountParser.findAll(in: text, defaultCurrency: currency).map { ($0.range, $0.money) }
+        })
         query.kind = filter.kind
         query.category = filter.category
         query.interval = filter.period.interval(now: Date(), customDays: (filter.firstDay, filter.lastDay), calendar: .current)
