@@ -81,3 +81,44 @@ struct QuickTextCase: Decodable, CustomTestStringConvertible, Sendable {
         }
     }
 }
+
+struct SpokenTextCase: Decodable, CustomTestStringConvertible, Sendable {
+    struct Item: Decodable, Equatable, Sendable {
+        let description: String
+        let currency: String
+        let minor: Int64
+        let daysAgo: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case description, currency, minor
+            case daysAgo = "days_ago"
+        }
+    }
+    let input: String
+    let ok: Bool
+    let items: [Item]?
+    var testDescription: String { input }
+}
+
+@Suite struct SpokenTextFixtureTests {
+    static let cases = (try? Fixtures.load("spoken_text.json", as: [SpokenTextCase].self)) ?? []
+
+    @Test func fixturesLoaded() {
+        #expect(!Self.cases.isEmpty)
+    }
+
+    @Test(arguments: cases)
+    func parsesSpokenText(_ c: SpokenTextCase) {
+        let got = SpokenTextParser.parse(c.input, defaultCurrency: .vnd)?.map {
+            SpokenTextCase.Item(description: $0.description, currency: $0.money.currency.code, minor: $0.money.minor,
+                                daysAgo: $0.daysAgo == 0 ? nil : $0.daysAgo)
+        }
+        #expect(got == (c.ok ? c.items : nil))
+    }
+
+    /// Every beginning of a sentence reaches the parser while the user is still speaking.
+    @Test(arguments: cases)
+    func survivesUnfinishedText(_ c: SpokenTextCase) {
+        for end in c.input.indices { _ = SpokenTextParser.parse(String(c.input[..<end]), defaultCurrency: .usd) }
+    }
+}

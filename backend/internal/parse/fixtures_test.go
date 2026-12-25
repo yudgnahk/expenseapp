@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -68,6 +69,31 @@ func TestParseQuickTextFixtures(t *testing.T) {
 			if got.Description != want.Description || got.Amount.Minor != want.Minor || got.Amount.Currency != want.Currency {
 				t.Errorf("%q item %d: got %+v, want %+v", c.Input, i, got, want)
 			}
+		}
+	}
+}
+
+func TestParseSpokenTextFixtures(t *testing.T) {
+	type item struct {
+		Description string `json:"description"`
+		Currency    string `json:"currency"`
+		Minor       int64  `json:"minor"`
+		DaysAgo     int    `json:"days_ago"`
+	}
+	var cases []struct {
+		Input string `json:"input"`
+		OK    bool   `json:"ok"`
+		Items []item `json:"items"`
+	}
+	loadFixture(t, "spoken_text.json", &cases)
+	for _, c := range cases {
+		var got []item
+		items, ok := ParseSpokenText(c.Input, "VND")
+		for _, it := range items {
+			got = append(got, item{it.Description, it.Amount.Currency, it.Amount.Minor, it.DaysAgo})
+		}
+		if ok != c.OK || (ok && !slices.Equal(got, c.Items)) {
+			t.Errorf("%q: got %v %+v, want %v %+v", c.Input, ok, got, c.OK, c.Items)
 		}
 	}
 }
