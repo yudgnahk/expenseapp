@@ -2160,6 +2160,414 @@
         }
       }
     },
+    "photo.check": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is this right?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đúng khoản này không?"
+          }
+        }
+      }
+    },
+    "photo.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what to log"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn khoản cần ghi"
+          }
+        }
+      }
+    },
+    "photo.date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian"
+          }
+        }
+      }
+    },
+    "photo.logMany": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log %lld payments"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi %lld khoản"
+          }
+        }
+      }
+    },
+    "photo.logOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi"
+          }
+        }
+      }
+    },
+    "photo.logged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi rồi"
+          }
+        }
+      }
+    },
+    "photo.maybeLogged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May be logged already: there is one with the same amount"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có thể đã ghi: có khoản cùng số tiền"
+          }
+        }
+      }
+    },
+    "photo.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (optional)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên (không bắt buộc)"
+          }
+        }
+      }
+    },
+    "photo.noDate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No date in the image, so this uses the current time."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh không có ngày, nên lấy giờ hiện tại."
+          }
+        }
+      }
+    },
+    "photo.notCompleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This payment may not have gone through."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoản này có thể chưa thanh toán xong."
+          }
+        }
+      }
+    },
+    "photo.notSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was saved. Please try again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa lưu được. Hãy thử lại."
+          }
+        }
+      }
+    },
+    "photo.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No amount found. Try a sharper image, or type it instead."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thấy số tiền nào. Hãy thử ảnh rõ hơn, hoặc gõ tay."
+          }
+        }
+      }
+    },
+    "photo.oneTimeCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image shows a one-time code, so nothing was read from it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh này có mã xác thực, nên app không đọc gì từ ảnh."
+          }
+        }
+      }
+    },
+    "photo.otherAmount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another amount…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số khác…"
+          }
+        }
+      }
+    },
+    "photo.ownMoney": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looks like a top-up, a withdrawal or a card repayment. Logging it as spending may count it twice."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có vẻ là nạp ví, rút tiền hoặc trả nợ thẻ. Ghi thành chi tiêu có thể bị tính hai lần."
+          }
+        }
+      }
+    },
+    "photo.pick": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a photo or screenshot"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ảnh hoặc ảnh chụp màn hình"
+          }
+        }
+      }
+    },
+    "photo.pickAmount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the amount"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn số tiền"
+          }
+        }
+      }
+    },
+    "photo.pickAnother": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another image"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ảnh khác"
+          }
+        }
+      }
+    },
+    "photo.privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer screens, payment histories and receipts. The image is read on this iPhone and is not stored."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màn hình chuyển khoản, lịch sử giao dịch hoặc hóa đơn. Ảnh được đọc ngay trên iPhone này và không được lưu lại."
+          }
+        }
+      }
+    },
+    "photo.reading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the image…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang đọc ảnh…"
+          }
+        }
+      }
+    },
+    "photo.severalAmounts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than one figure could be the amount. Pick the one you paid."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có nhiều con số có thể là số tiền đã trả. Hãy chọn đúng số."
+          }
+        }
+      }
+    },
+    "photo.shortcutHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log the payment on your screen with a double tap on the back of the phone."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xem màn hình thanh toán, chạm hai lần vào mặt sau máy là ghi."
+          }
+        }
+      }
+    },
+    "photo.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image could not be read."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được ảnh này."
+          }
+        }
+      }
+    },
+    "photo.unsure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing in the image says this was paid."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong ảnh không có gì cho biết khoản này đã trả."
+          }
+        }
+      }
+    },
     "reminder.title.days": {
       "extractionState": "manual",
       "localizations": {
@@ -2500,6 +2908,23 @@
         }
       }
     },
+    "review.fromImage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From an image"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Từ ảnh"
+          }
+        }
+      }
+    },
     "review.maybeDuplicate": {
       "extractionState": "manual",
       "localizations": {
@@ -2632,6 +3057,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thông báo"
+          }
+        }
+      }
+    },
+    "screenLog.intro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking at a transfer, a payment or your history? Double tap the back of your phone and the app logs it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang xem màn hình chuyển khoản, thanh toán hay lịch sử giao dịch? Chạm hai lần vào mặt sau máy, app sẽ ghi lại."
+          }
+        }
+      }
+    },
+    "screenLog.make.capture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the action “Take Screenshot”."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm tác vụ “Chụp ảnh màn hình” (Take Screenshot)."
+          }
+        }
+      }
+    },
+    "screenLog.make.log": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under it, add this app’s action “Log payments in an image”. Its image should be the screenshot."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bên dưới, thêm tác vụ “Ghi khoản chi trong ảnh” của app này. Ô ảnh phải là ảnh chụp màn hình ở bước trên."
+          }
+        }
+      }
+    },
+    "screenLog.make.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give it a name, such as “Log screen”, and tap Done."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt tên, ví dụ “Ghi màn hình”, rồi bấm Xong."
+          }
+        }
+      }
+    },
+    "screenLog.make.new": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Shortcuts and make a new shortcut."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở app Phím tắt và tạo một phím tắt mới."
+          }
+        }
+      }
+    },
+    "screenLog.make.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Make the shortcut"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Tạo phím tắt"
+          }
+        }
+      }
+    },
+    "screenLog.privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The screenshot is read on this iPhone. The app does not keep it or send it anywhere, and skips screens that show a one-time code."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chụp được đọc ngay trên iPhone này. App không lưu ảnh, không gửi đi đâu, và bỏ qua màn hình có mã xác thực."
+          }
+        }
+      }
+    },
+    "screenLog.start.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On an iPhone with an Action button, you can put the shortcut there instead: Settings, Action Button, Shortcut."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone có nút Tác vụ thì có thể gán phím tắt vào nút đó: Cài đặt, Nút Tác vụ, Phím tắt."
+          }
+        }
+      }
+    },
+    "screenLog.start.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under Shortcuts, pick the one you just made."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ở phần Phím tắt, chọn phím tắt vừa tạo."
+          }
+        }
+      }
+    },
+    "screenLog.start.settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Settings, open Accessibility, Touch, Back Tap, then Double Tap."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong Cài đặt, mở Trợ năng, Cảm ứng, Chạm vào mặt sau, rồi Chạm hai lần."
+          }
+        }
+      }
+    },
+    "screenLog.start.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Choose what starts it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Chọn cách chạy"
+          }
+        }
+      }
+    },
+    "screenLog.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log from the screen"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi từ màn hình"
+          }
+        }
+      }
+    },
+    "screenLog.use.allow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The first time, iOS asks whether the shortcut may use the image. Choose Always Allow."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần đầu, iOS hỏi có cho phím tắt dùng ảnh không. Chọn Luôn cho phép."
+          }
+        }
+      }
+    },
+    "screenLog.use.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a finished payment in your bank or wallet app and double tap the back of the phone."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở một giao dịch đã xong trong app ngân hàng hoặc ví, rồi chạm hai lần vào mặt sau máy."
+          }
+        }
+      }
+    },
+    "screenLog.use.result": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One clear payment is logged at once. If there are several, or a figure is unclear, the app opens and you choose."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu có đúng một khoản rõ ràng, app ghi luôn. Nếu có nhiều khoản hoặc số chưa rõ, app mở ra để bạn chọn."
+          }
+        }
+      }
+    },
+    "screenLog.use.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Try it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Dùng thử"
           }
         }
       }

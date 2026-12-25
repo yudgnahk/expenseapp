@@ -113,6 +113,7 @@ jobs:
           grep -rqa 'Spike: Log Apple Pay' "$APP/Metadata.appintents"
           grep -rqa 'LogNotificationIntent' "$APP/Metadata.appintents"
           grep -rqa 'LogApplePayIntent' "$APP/Metadata.appintents"
+          grep -rqa 'LogImageIntent' "$APP/Metadata.appintents"
           # Shortcuts shows the app's icon on its actions, so a build without one is not worth installing.
           plutil -p "$APP/Info.plist" | grep 'CFBundleIconName' >/dev/null
           ls "$APP"/AppIcon*.png
