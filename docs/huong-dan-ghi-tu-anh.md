@@ -8,8 +8,9 @@ Tên menu theo iOS tiếng Việt; máy của bạn có thể ghi khác một ch
 - Đọc chữ trong ảnh **ngay trên iPhone** bằng bộ đọc chữ có sẵn của iOS, rồi dùng quy tắc để tìm số tiền đã trả.
   Không tốn lượt AI, không cần mạng, máy không có Apple Intelligence vẫn chạy.
 - Không lưu ảnh, không lưu chữ đọc được, không gửi đi đâu. Màn hình có mã xác thực (OTP) thì bỏ qua cả ảnh.
-- Đúng một khoản rõ ràng: phím tắt ghi luôn và báo số tiền.
-- Nhiều khoản, nhiều con số có thể đúng, giao dịch chưa xong, nạp ví, rút tiền hay trả nợ thẻ: chưa ghi gì, app mở ra để bạn chọn.
+- Đúng một khoản, và màn hình nói rõ là đã thành công: phím tắt ghi luôn và báo số tiền.
+- Hóa đơn, giỏ hàng, sao kê (không nói bạn đã trả chưa), nhiều khoản, nhiều con số có thể đúng, giao dịch chưa xong, nạp ví, rút tiền hay trả nợ thẻ: chưa ghi gì, app mở ra để bạn chọn.
+- Tiền của nước mà app chưa hỗ trợ (ví dụ HK$, Rp): không đọc thành đồng; bạn tự nhập.
 - Khoản đã có trong app (từ thông báo, Apple Pay, gõ tay hoặc ảnh trước) được đánh dấu và không chọn sẵn.
 
 Ảnh chụp do phím tắt tạo ra chỉ đi vào app. Nó không vào thư viện Ảnh, trừ khi bạn tự thêm bước lưu ảnh vào phím tắt.
