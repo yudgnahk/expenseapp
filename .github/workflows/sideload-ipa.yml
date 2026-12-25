@@ -125,6 +125,7 @@ jobs:
           grep -rqa 'SpeakExpenseIntent' "$APP/Metadata.appintents"
           # Siri knows the Vietnamese phrases only from this file.
           plutil -p "$APP/vi.lproj/AppShortcuts.strings" | tee -a "$GITHUB_STEP_SUMMARY" | grep 'Ghi chi tiêu' >/dev/null
+          grep -rqa 'LogImageIntent' "$APP/Metadata.appintents"
           # Shortcuts shows the app's icon on its actions, so a build without one is not worth installing.
           plutil -p "$APP/Info.plist" | grep 'CFBundleIconName' >/dev/null
           ls "$APP"/AppIcon*.png

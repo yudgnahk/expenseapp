@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "Core", targets: ["Core"]),
         .library(name: "OnDeviceParser", targets: ["OnDeviceParser"]),
         .library(name: "BankNotifications", targets: ["BankNotifications"]),
+        .library(name: "ImageReading", targets: ["ImageReading"]),
         .library(name: "AutoLog", targets: ["AutoLog"]),
         .library(name: "Persistence", targets: ["Persistence"]),
         .library(name: "APIClient", targets: ["APIClient"]),
@@ -30,6 +31,8 @@ let package = Package(
         .target(name: "OnDeviceParser", dependencies: ["Core"]),
         // Turns bank notifications into statements, transactions and repayments, on device.
         .target(name: "BankNotifications", dependencies: ["Core", "OnDeviceParser"]),
+        // Finds payments in a screenshot or a receipt photo, on device: text recognition, then rules.
+        .target(name: "ImageReading", dependencies: ["BankNotifications", "Core", "OnDeviceParser"]),
         // What the app hands to its widgets, and how. The widget extension links only this and Core.
         .target(name: "WidgetData", dependencies: ["Core"]),
         // GRDB database: records, migrations, stores. Schema is the source of truth.
@@ -41,7 +44,8 @@ let package = Package(
         .target(
             name: "AutoLog",
             dependencies: [
-                "BankNotifications", "Core", "OnDeviceParser", "Persistence", .product(name: "GRDB", package: "GRDB.swift"),
+                "BankNotifications", "Core", "ImageReading", "OnDeviceParser", "Persistence",
+                .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
         // Face ID and PIN lock: the rules, the Keychain and iOS's own checks. No screens.
@@ -51,7 +55,10 @@ let package = Package(
         // SwiftUI screens.
         .target(
             name: "Features",
-            dependencies: ["APIClient", "AppLock", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence", "WidgetData"],
+            dependencies: [
+                "APIClient", "AppLock", "AutoLog", "BankNotifications", "Core", "ImageReading", "OnDeviceParser", "Persistence",
+                "WidgetData",
+            ],
             resources: [.process("Resources")]
         ),
         .target(name: "Spikes", dependencies: ["Core", "OnDeviceParser", "Persistence"]),
@@ -59,9 +66,10 @@ let package = Package(
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "OnDeviceParserTests", dependencies: ["Core", "OnDeviceParser"]),
         .testTarget(name: "BankNotificationsTests", dependencies: ["BankNotifications", "Core"]),
+        .testTarget(name: "ImageReadingTests", dependencies: ["BankNotifications", "Core", "ImageReading"]),
         .testTarget(
             name: "AutoLogTests",
-            dependencies: ["AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence"]
+            dependencies: ["AutoLog", "BankNotifications", "Core", "ImageReading", "OnDeviceParser", "Persistence"]
         ),
         .testTarget(
             name: "PersistenceTests",

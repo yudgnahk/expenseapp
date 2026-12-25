@@ -35,6 +35,23 @@
         }
       }
     },
+    "Log payments in ${image}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log payments in ${image}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi khoản chi trong ${image}"
+          }
+        }
+      }
+    },
     "intent.logApplePay.description": {
       "extractionState": "manual",
       "localizations": {
@@ -116,6 +133,193 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ghi thanh toán Apple Pay"
+          }
+        }
+      }
+    },
+    "intent.logImage.alreadyLogged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already logged, so nothing was added."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi từ trước, nên app không ghi thêm."
+          }
+        }
+      }
+    },
+    "intent.logImage.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what to log in the app."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn khoản cần ghi trong app."
+          }
+        }
+      }
+    },
+    "intent.logImage.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads a screenshot or a receipt photo on this iPhone and logs the payment in it. Opens the app when there is something to choose. The image is not stored."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc ảnh chụp màn hình hoặc ảnh hóa đơn ngay trên iPhone này rồi ghi khoản chi trong đó. App mở ra khi cần bạn chọn. Ảnh không được lưu lại."
+          }
+        }
+      }
+    },
+    "intent.logImage.field.image": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh"
+          }
+        }
+      }
+    },
+    "intent.logImage.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No payment found in this image."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thấy khoản chi nào trong ảnh này."
+          }
+        }
+      }
+    },
+    "intent.logImage.oneTimeCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image shows a one-time code, so it was skipped."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh này có mã xác thực, nên app bỏ qua."
+          }
+        }
+      }
+    },
+    "intent.logImage.openApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the app to choose what to log."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở app để chọn khoản cần ghi."
+          }
+        }
+      }
+    },
+    "intent.logImage.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi %@."
+          }
+        }
+      }
+    },
+    "intent.logImage.savedAt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged %@, %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi %@, %@."
+          }
+        }
+      }
+    },
+    "intent.logImage.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log payments in an image"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi khoản chi trong ảnh"
+          }
+        }
+      }
+    },
+    "intent.logImage.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image could not be read. Open the app and choose the image there."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được ảnh này. Hãy mở app và chọn ảnh trong đó."
           }
         }
       }

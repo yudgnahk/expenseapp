@@ -68,24 +68,25 @@ public struct RootView: View {
         }
         .onChange(of: LinkInbox.shared.pending) { openWhatWaits() }
         .onChange(of: VoiceRequest.shared.isWaiting) { openWhatWaits() }
+        .onChange(of: ScanInbox.shared.scan?.id) { openWhatWaits() }
         .onChange(of: model.lock.hidesApp) { openWhatWaits() }
         .onChange(of: model.lock.isOn) { model.updateWidgets() }
     }
 
-    /// A widget, Siri or Back Tap asked for the log form before it could open: the app was starting, locked, or not yet in
-    /// front. The microphone works only once the app is on screen.
+    /// A widget, Siri, Back Tap or the screenshot shortcut asked for the log form before it could open: the app was starting,
+    /// locked, or not yet in front. The microphone works only once the app is on screen.
     private func openWhatWaits() {
         guard isReady, scenePhase == .active, !model.lock.hidesApp else { return }
-        let hasVoice = VoiceRequest.shared.isWaiting
+        let hasVoice = VoiceRequest.shared.isWaiting, hasScan = ScanInbox.shared.hasFreshScan
         guard model.hasCompletedOnboarding else {
-            if hasVoice { skipOnboarding() }
+            if hasVoice || hasScan { skipOnboarding() }
             return
         }
         if hasVoice, VoiceRequest.shared.take(), !showingLog {
             // An open log sheet stays as it is.
             (startsWithVoice, showingLog) = (true, true)
-        } else if LinkInbox.shared.pending != nil {
-            // The form takes the link from the inbox.
+        } else if hasScan || LinkInbox.shared.pending != nil {
+            // The form takes either from its inbox.
             showingLog = true
         }
     }

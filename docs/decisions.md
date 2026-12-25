@@ -33,6 +33,9 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | Widgets hide amounts while the app lock is on, unless the user turns them on for that case. Hidden amounts are not written for the widgets at all | A Lock Screen is read by anyone who picks up the phone. Proposed; the owner has not confirmed it yet. |
 | 2026-12-25 | Speech becomes text on the phone only (`DictationTranscriber`, iOS 26+). Where that is not possible the voice screen says so; it never falls back to a server | Same rule as for notifications: nothing leaves the phone without the owner's yes. Vietnamese is on Apple's on-device dictation list; `SpeechTranscriber` does not have it. |
 | 2026-12-25 | Siri asks for the expense in a second turn, and an unclear amount is asked again, never guessed | Siri phrases can't hold free text. "Ba hai nghìn" can be 32 or 3 and 2 thousand. |
+| 2026-12-25 | Text in screenshots and receipt photos is read on the phone with Vision, then by rules; the image and its text are never stored or sent | No AI cost, works offline and without Apple Intelligence. Proposed; the owner has not confirmed it yet. |
+| 2026-12-25 | Each image is read twice, at two widths; when the readings disagree on a number the user picks | Developers report dropped lines and wrong digits from Vision on real iPhones with iOS 27. |
+| 2026-12-25 | The screenshot shortcut saves only one clear, new payment. Several payments, several figures, unfinished payments, top-ups and card repayments open the app and save nothing | A question is better than a wrong amount. |
 
 ## Open risks
 
@@ -46,3 +49,5 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 - Moving from the sideload build to one with an App Group (a paid account) moves the database. Entries must be copied over first; nothing does that yet.
 - Whether Vietnamese speech works on the owner's iPhone, how well it hears amounts, and whether Siri knows the app's name in Vietnamese. Test on the iPhone.
 - What Siri itself hears may be handled by Apple, by Siri's own rules; the app can't change or check that. The voice screen in the app does not use Siri.
+- How well Vision reads real bank screens on iOS 27. The Simulator does not show the reported misreadings; only the owner's iPhone can tell.
+- Whether iOS lets the screenshot shortcut bring the app to the front. If not, it asks the user to open it.

@@ -22,6 +22,7 @@ struct LogSheet: View {
     var startsWithVoice = false
     @Environment(\.dismiss) private var dismiss
     @State private var mode: Mode = .text
+    @State private var photoLog = PhotoLog()
     @State private var text = ""
     @State private var voice = VoiceLog()
     @State private var needsReview = false
@@ -55,8 +56,10 @@ struct LogSheet: View {
                     if notSaved { Text(l: "common.notSaved").foregroundStyle(.red) }
                     VoiceLogView(model: model, log: voice, startsAtOnce: startsWithVoice)
                 case .photo:
-                    // TODO(week 4): PhotosPicker + Vision OCR on device; images go to the server only if OCR is poor.
-                    Text(l: "log.comingSoon").foregroundStyle(.secondary)
+                    PhotoLogView(model: model, log: photoLog) {
+                        lastMode = .photo
+                        dismiss()
+                    }
                 case .manual:
                     if notSaved { Text(l: "common.notSaved").foregroundStyle(.red) }
                     EntryFields(model: model, draft: $draft, isTypingAmount: $isTypingAmount)
@@ -69,10 +72,12 @@ struct LogSheet: View {
                 draft = model.newDraft()
                 openedAt = draft.occurredAt
                 takeLink()
+                takeScan()
             }
             .onChange(of: LinkInbox.shared.pending) { takeLink() }
+            .onChange(of: ScanInbox.shared.scan?.id) { takeScan() }
             // A swipe down must not throw away what was typed; Cancel does.
-            .interactiveDismissDisabled(!text.isEmpty || !voice.text.isEmpty || draft.amount.money != nil)
+            .interactiveDismissDisabled(!text.isEmpty || !voice.text.isEmpty || draft.amount.money != nil || !photoLog.picks.isEmpty)
             .navigationTitle(Text(l: "log.title"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -111,6 +116,11 @@ struct LogSheet: View {
         isTypingAmount = true
         draft.setKind(.expense)
         draft.categoryId = category.id
+    }
+
+    /// The screenshot shortcut found something that only the user can settle.
+    private func takeScan() {
+        if photoLog.takeWaitingScan() { mode = .photo }
     }
 
     private func save() {
