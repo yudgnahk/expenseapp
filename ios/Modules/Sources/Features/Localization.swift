@@ -20,5 +20,6 @@ extension Text {
 func categoryName(key: String?, custom: String?) -> String {
     if let custom, !custom.isEmpty { return custom }
     guard let key else { return L("category.other") }
-    return String(localized: String.LocalizationValue("category.\(key)"), bundle: .module)
+    // Joined with +, because an interpolated literal would look up the key "category.%@".
+    return String(localized: String.LocalizationValue("category." + key), bundle: .module)
 }
