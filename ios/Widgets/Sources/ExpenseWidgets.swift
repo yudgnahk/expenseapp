@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetData
 import WidgetKit
