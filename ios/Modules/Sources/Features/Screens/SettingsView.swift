@@ -1,10 +1,12 @@
 import Core
 import SwiftUI
+import WidgetData
 
 struct SettingsView: View {
     @Bindable var model: AppModel
     var developerMenu: AnyView?
     @State private var showingPaywall = false
+    @State private var showsWidgetAmounts = false
 
     var body: some View {
         Form {
@@ -28,6 +30,14 @@ struct SettingsView: View {
                 NavigationLink { CSVView(model: model) } label: { Text(l: "csv.title") }
             }
             Section {
+                Toggle(isOn: Binding(get: { showsWidgetAmounts }, set: { shown in
+                    showsWidgetAmounts = shown
+                    model.setWidgetAmounts(shown: shown)
+                })) { Text(l: "settings.widgetAmounts") }
+            } footer: {
+                Text(l: "settings.widgetAmounts.footer")
+            }
+            Section {
                 Button { showingPaywall = true } label: { Text(l: "settings.pro") }
             }
             Section {
@@ -36,10 +46,15 @@ struct SettingsView: View {
             }
             if let developerMenu {
                 // Debug builds only; not translated on purpose.
-                Section { developerMenu } header: { Text(verbatim: "Developer") }
+                Section {
+                    developerMenu
+                    Text(verbatim: "Widget data: " + SnapshotStore.standard().workingPlaces)
+                } header: { Text(verbatim: "Developer") }
             }
         }
         .navigationTitle(Text(l: "settings.title"))
+        // The answer depends on the app lock, which is changed one screen further in.
+        .onAppear { showsWidgetAmounts = model.showsWidgetAmounts }
         .sheet(isPresented: $showingPaywall) { PaywallView() }
     }
 }
