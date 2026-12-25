@@ -171,6 +171,54 @@
   {"input": "ăn tối 125 nghìn hôm kia", "ok": true, "items": [
     {"description": "ăn tối", "currency": "VND", "minor": 125000, "days_ago": 2}
   ]},
+  {"input": "ăn tối hôm qua 125 nghìn", "ok": true, "items": [
+    {"description": "ăn tối", "currency": "VND", "minor": 125000, "days_ago": 1}
+  ]},
+  {"input": "hôm qua ăn trưa 45 nghìn, grab 32 nghìn", "ok": true, "items": [
+    {"description": "ăn trưa", "currency": "VND", "minor": 45000, "days_ago": 1},
+    {"description": "grab", "currency": "VND", "minor": 32000, "days_ago": 1}
+  ]},
+  {"input": "hôm qua ăn trưa 45 nghìn grab 32 nghìn", "ok": true, "items": [
+    {"description": "ăn trưa", "currency": "VND", "minor": 45000, "days_ago": 1},
+    {"description": "grab", "currency": "VND", "minor": 32000, "days_ago": 1}
+  ]},
+  {"input": "bún bò năm mươi nghìn, hôm qua đổ xăng một trăm nghìn", "ok": true, "items": [
+    {"description": "bún bò", "currency": "VND", "minor": 50000},
+    {"description": "đổ xăng", "currency": "VND", "minor": 100000, "days_ago": 1}
+  ]},
+  {"input": "hôm kia taxi 50 nghìn, hôm qua phở 40 nghìn", "ok": true, "items": [
+    {"description": "taxi", "currency": "VND", "minor": 50000, "days_ago": 2},
+    {"description": "phở", "currency": "VND", "minor": 40000, "days_ago": 1}
+  ]},
+  {"input": "taxi 50 nghìn hôm kia, phở 40 nghìn hôm qua", "ok": true, "items": [
+    {"description": "taxi", "currency": "VND", "minor": 50000, "days_ago": 2},
+    {"description": "phở", "currency": "VND", "minor": 40000, "days_ago": 1}
+  ]},
+  {"input": "tối qua ăn lẩu 300 nghìn, sáng nay phở 40 nghìn", "ok": true, "items": [
+    {"description": "ăn lẩu", "currency": "VND", "minor": 300000, "days_ago": 1},
+    {"description": "phở", "currency": "VND", "minor": 40000}
+  ]},
+  {"input": "hôm qua, ăn tối 125 nghìn", "ok": true, "items": [
+    {"description": "ăn tối", "currency": "VND", "minor": 125000, "days_ago": 1}
+  ]},
+  {"input": "mua giày một triệu hai hôm qua", "ok": true, "items": [
+    {"description": "mua giày", "currency": "VND", "minor": 1200000, "days_ago": 1}
+  ]},
+  {"input": "tiền nhà ba triệu tư", "ok": true, "items": [
+    {"description": "tiền nhà", "currency": "VND", "minor": 3400000}
+  ]},
+  {"input": "trực năm ca 200 nghìn", "ok": true, "items": [
+    {"description": "trực năm ca", "currency": "VND", "minor": 200000}
+  ]},
+  {"input": "nước chấm 20 nghìn", "ok": true, "items": [
+    {"description": "nước chấm", "currency": "VND", "minor": 20000}
+  ]},
+  {"input": "hột vịt lộn 10 nghìn", "ok": true, "items": [
+    {"description": "hột vịt lộn", "currency": "VND", "minor": 10000}
+  ]},
+  {"input": "trả lương giúp việc năm triệu", "ok": true, "items": [
+    {"description": "trả lương giúp việc", "currency": "VND", "minor": 5000000}
+  ]},
   {"input": "dinner 250 thousand dong", "ok": true, "items": [
     {"description": "dinner", "currency": "VND", "minor": 250000}
   ]},
@@ -208,5 +256,35 @@
   {"input": "nhà một triệu lẻ năm mươi nghìn", "ok": false},
   {"input": "1.500 triệu tiền nhà", "ok": false},
   {"input": "áo sáu trăm 35 nghìn", "ok": false},
-  {"input": "rau bảy đồng", "ok": false}
+  {"input": "rau bảy đồng", "ok": false},
+  {"input": "phở 40 nghìn, taxi 50 nghìn hôm qua", "ok": false},
+  {"input": "taxi 50 nghìn hôm qua, phở 40 nghìn", "ok": false},
+  {"input": "bún 50 nghìn, hôm qua xăng 100 nghìn, trà 20 nghìn", "ok": false},
+  {"input": "bún 50 nghìn hôm qua xăng 100 nghìn", "ok": false},
+  {"input": "ăn trưa 45 nghìn grab 32 nghìn hôm qua", "ok": false},
+  {"input": "hôm kia ăn tối 125 nghìn hôm qua", "ok": false},
+  {"input": "hôm qua", "ok": false},
+  {"input": "tiền nhà một phẩy hai triệu", "ok": false},
+  {"input": "tiền nhà 1 phẩy 2 triệu", "ok": false},
+  {"input": "tiền nhà một chấm hai triệu", "ok": false},
+  {"input": "rau hai nghìn tư", "ok": false},
+  {"input": "tiền nhà ba triệu tư vấn", "ok": false},
+  {"input": "vải ba vạn năm nghìn", "ok": false},
+  {"input": "mì hai nghìn yên", "ok": false},
+  {"input": "mì 50 nghìn won", "ok": false},
+  {"input": "mì 30 nghìn tệ", "ok": false},
+  {"input": "sách 10 đô Hồng Kông", "ok": false},
+  {"input": "sách 10 đô New Zealand", "ok": false},
+  {"input": "taxi 30 đến 35 nghìn", "ok": false},
+  {"input": "taxi 30 nghìn đến 35 nghìn", "ok": false},
+  {"input": "bánh 10 nghìn nhân 2", "ok": false},
+  {"input": "bánh 10 nghìn x 2", "ok": false},
+  {"input": "bánh 10 nghìn x2", "ok": false},
+  {"input": "cà phê 35 nghìn à nhầm 40 nghìn", "ok": false},
+  {"input": "cà phê 35 nghìn không phải 40 nghìn", "ok": false},
+  {"input": "coffee 5 dollars and 50 cents", "ok": false},
+  {"input": "rent 1 million and 200 thousand", "ok": false},
+  {"input": "trực hai ca", "ok": false},
+  {"input": "nhận lương mười triệu", "ok": false},
+  {"input": "hoàn tiền 50 nghìn", "ok": false}
 ]

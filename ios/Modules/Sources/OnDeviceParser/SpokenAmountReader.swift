@@ -42,7 +42,18 @@ struct SpokenAmountReader {
     static let currencies: [String: String] = AmountParser.suffixCurrency.merging(
         ["đô": "USD", "dollar": "USD", "dollars": "USD", "euro": "EUR", "euros": "EUR"]) { known, _ in known }
     /// "đô Úc" is another currency than "đô".
-    static let dollars: [String: String] = ["mỹ": "USD", "úc": "AUD", "sing": "SGD", "singapore": "SGD", "canada": ""]
+    static let dollars: [String: String] = ["mỹ": "USD", "úc": "AUD", "sing": "SGD", "singapore": "SGD", "canada": "",
+                                            "hồng": "", "hong": "", "hongkong": "", "đài": "", "new": "", "nz": ""]
+    /// Before another number they change the amount: "30 đến 35 nghìn", "10 nghìn nhân 2", "một phẩy hai triệu".
+    static let joiners: Set<String> = [
+        "phẩy", "phảy", "chấm", "đến", "tới", "hay", "hoặc", "nhân", "x", "trừ", "cộng", "chia",
+        "and", "or", "to", "times", "plus", "minus", "-",
+    ]
+    /// After a number they make it an amount this parser can't express.
+    static let otherUnits: Set<String> = [
+        "vạn", "xu", "cent", "cents", "yên", "yen", "won", "tệ", "yuan", "bảng", "pound", "pounds", "bạt", "baht",
+        "rúp", "ringgit", "kíp", "riel", "franc", "peso",
+    ]
     static let half: Set<String> = ["rưỡi", "rưởi"]
     /// Parts of a number that stand alone only when the number around them was not understood.
     static let strayParts: Set<String> = half.union([
@@ -113,6 +124,13 @@ struct SpokenAmountReader {
 
     private func startsNumber(_ j: Int) -> Bool { key(j) != nil && number(j) != nil }
 
+    /// Whether the word at `j` belongs to the number before it in a way that is not understood.
+    private func changes(_ j: Int) -> Bool {
+        guard let k = key(j) else { return false }
+        if Self.otherUnits.contains(k) || (Self.joiners.contains(k) && startsNumber(j + 1)) { return true }
+        return k.first == "x" && k.dropFirst().first.map { $0.isASCII && $0.isNumber } ?? false
+    }
+
     // MARK: - Amounts
 
     /// Reads the token at `i`: an amount, plain words (a count like "hai" in "hai ly" is one), or unclear.
@@ -122,7 +140,9 @@ struct SpokenAmountReader {
         guard let part = number(i) else { return readWord(i) }
 
         var total = part.value, end = part.end, hasUnit = false
-        if let step = scale(end) {
+        if changes(end) { return .unclear }
+        let isShift = key(end) == "ca" && part.value < 10 * one // "trực hai ca"
+        if !isShift, let step = scale(end) {
             guard let sum = withUnits(part, step) else { return .unclear }
             (total, end) = sum
             hasUnit = true
@@ -182,6 +202,9 @@ struct SpokenAmountReader {
             last = step
             let end = part.end + 1
             if isHalf(end) { return part.isWhole ? (total + step / 2 * one, end + 1) : nil }
+            if last >= 1_000_000, let extra = key(end).flatMap({ Self.afterTen[$0] }), t[end].endsClause {
+                return part.isWhole ? (total + extra * one * (last / 10), end + 1) : nil // "ba triệu tư"
+            }
             guard key(end) != nil, let rest = number(end) else { return (total, end) }
             guard part.isWhole else { return nil }
             if let next = scale(rest.end) {
@@ -199,7 +222,8 @@ struct SpokenAmountReader {
 
     /// The amount, unless something still belongs to it: "12 đô rưỡi", "35 nghìn 2 ly".
     private func finish(_ value: Int64, _ currency: Currency, _ end: Int) -> Reading {
-        if isHalf(end) || key(end) == "linh" || key(end) == "lẻ" || startsNumber(end) { return .unclear }
+        if isHalf(end) || key(end) == "linh" || key(end) == "lẻ" || startsNumber(end) || changes(end) { return .unclear }
+        if key(end).map({ Self.afterTen[$0] != nil }) ?? false { return .unclear }
         let factor = minorPerMajor(currency)
         guard value > 0, value <= Int64.max / factor, value * factor % one == 0 else { return .unclear }
         // Nobody pays 7 đồng: a unit was left out.

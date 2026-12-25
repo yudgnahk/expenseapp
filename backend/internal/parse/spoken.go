@@ -8,7 +8,7 @@ import (
 // SpokenItem is one entry in recognised speech.
 type SpokenItem struct {
 	QuickItem
-	DaysAgo int // 1 for "hôm qua", 2 for "hôm kia"
+	DaysAgo int // 1 for "hôm qua", 2 for "hôm kia"; always 0 to 2
 }
 
 // ParseSpokenText reads what speech recognition writes for a spoken entry:
@@ -17,18 +17,22 @@ type SpokenItem struct {
 // comma between them. ok is false when any part is unclear: an amount that
 // people use for two values ("ba hai nghìn") is never guessed.
 //
-// Port of SpokenTextParser.swift and SpokenAmountReader.swift in
+// Vietnamese letters must be precomposed (NFC); the Swift copy makes them so.
+//
+// Port of SpokenTextParser, SpokenDays and SpokenAmountReader (.swift) in
 // ios/Modules/Sources/OnDeviceParser. Both are
 // tested against eval/fixtures/spoken_text.json. Change both together.
 func ParseSpokenText(text, defaultCurrency string) (items []SpokenItem, ok bool) {
-	t, daysAgo := takeDay(spokenTokens(text))
-	if len(t) == 0 {
+	t, ok := takeDays(spokenTokens(text))
+	if !ok || len(t) == 0 || t.isNotSpending() {
 		return nil, false
 	}
 	t[len(t)-1].ends = true
 
 	waiting := ""
 	var clause []spokenPiece
+	var clauses []spokenClause
+	day, start := noDay, 0
 	for i := 0; i < len(t); {
 		amount, next, clear := t.read(i, defaultCurrency)
 		if !clear {
@@ -53,14 +57,61 @@ func ParseSpokenText(text, defaultCurrency string) (items []SpokenItem, ok bool)
 				return nil, false
 			}
 			waiting = stillWaiting
-			for _, it := range found {
-				items = append(items, SpokenItem{QuickItem: it, DaysAgo: daysAgo})
+			if day, clear = t.day(day, start, next); !clear {
+				return nil, false
 			}
-			clause = nil
+			if len(found) > 0 {
+				clauses = append(clauses, spokenClause{found, day})
+				day = noDay
+			}
+			clause, start = nil, next
 		}
 		i = next
 	}
-	return items, len(items) > 0 && waiting == ""
+	if waiting != "" || !shareDays(clauses) {
+		return nil, false
+	}
+	for _, c := range clauses {
+		for _, it := range c.entries {
+			items = append(items, SpokenItem{QuickItem: it, DaysAgo: c.day.ago})
+		}
+	}
+	return items, true
+}
+
+type spokenClause struct {
+	entries []QuickItem
+	day     spokenDay
+}
+
+// shareDays settles which entries a day belongs to. "Hôm qua ăn trưa 45 nghìn,
+// grab 32 nghìn" is all yesterday; "bún 50 nghìn, hôm qua đổ xăng 100 nghìn" is
+// today and yesterday. ok is false when an entry could be on either day.
+func shareDays(clauses []spokenClause) (ok bool) {
+	first, said := -1, 0
+	for i, c := range clauses {
+		if c.day == noDay {
+			continue
+		}
+		if len(c.entries) > 1 && !c.day.leads {
+			return false
+		}
+		if said++; first < 0 {
+			first = i
+		}
+	}
+	for i := range clauses {
+		switch {
+		case clauses[i].day != noDay:
+		case first == 0 && said == 1 && clauses[0].day.leads:
+			clauses[i].day = clauses[0].day
+		case first < 0 || (i < first && clauses[first].day.leads):
+			clauses[i].day = today
+		default:
+			return false
+		}
+	}
+	return len(clauses) > 0
 }
 
 type spokenPiece struct {
@@ -129,7 +180,16 @@ func trimFillers(text string) string {
 type spokenToken struct {
 	text, key string
 	ends      bool // the last word of its clause
+	day       spokenDay
 }
+
+// spokenDay is a day said next to a word. leads is true when it came first in its clause.
+type spokenDay struct {
+	ago   int
+	leads bool
+}
+
+var noDay, today = spokenDay{ago: -1}, spokenDay{}
 
 type tokens []spokenToken
 
@@ -149,9 +209,9 @@ func spokenTokens(text string) tokens {
 			rest := strings.TrimLeft(word, "0123456789.,")
 			number, unit := word[:len(word)-len(rest)], strings.ToLower(rest)
 			if number != "" && (spokenScales[unit] != 0 || spokenCurrency(unit) != "") {
-				t = append(t, spokenToken{number, number, false}, spokenToken{rest, unit, ends})
+				t = append(t, spokenToken{number, number, false, noDay}, spokenToken{rest, unit, ends, noDay})
 			} else {
-				t = append(t, spokenToken{word, strings.ToLower(word), ends})
+				t = append(t, spokenToken{word, strings.ToLower(word), ends, noDay})
 			}
 		}
 		if len(t) > 0 {
@@ -163,22 +223,64 @@ func spokenTokens(text string) tokens {
 
 var partsOfDay = set("hôm sáng trưa chiều tối đêm")
 
-// takeDay takes "hôm qua" or "tối qua" out of the text.
-func takeDay(t tokens) (tokens, int) {
-	days := 0
+var spokenDays = map[string]int{"nay": 0, "qua": 1, "kia": 2}
+
+// takeDays takes "hôm qua" or "tối nay" out of the text and leaves it on the word beside it.
+func takeDays(t tokens) (tokens, bool) {
 	for i := 0; i+1 < len(t); {
-		day := map[string]int{"qua": 1, "kia": 2}[t[i+1].key]
-		if day == 0 || !partsOfDay[t[i].key] || t[i].ends {
+		ago, isDay := spokenDays[t[i+1].key]
+		if !isDay || !partsOfDay[t[i].key] || t[i].ends {
 			i++
 			continue
 		}
-		days = day
-		if t[i+1].ends && i > 0 {
+		leads, ends := i == 0 || t[i-1].ends, t[i+1].ends
+		t = append(t[:i], t[i+2:]...)
+		beside := i
+		if i > 0 && (i == len(t) || (ends && !leads)) {
+			beside, leads = i-1, false
 			t[i-1].ends = true
 		}
-		t = append(t[:i], t[i+2:]...)
+		if beside == len(t) {
+			return nil, false
+		}
+		if t[beside].day != noDay && t[beside].day.ago != ago {
+			return nil, false
+		}
+		t[beside].day = spokenDay{ago, leads}
 	}
-	return t, days
+	return t, true
+}
+
+// day is the one day said in t[start:end], or before it with nothing to buy yet.
+func (t tokens) day(before spokenDay, start, end int) (day spokenDay, ok bool) {
+	day = before
+	for _, tok := range t[start:end] {
+		if tok.day == noDay {
+			continue
+		}
+		if day != noDay && day.ago != tok.day.ago {
+			return day, false
+		}
+		if day == noDay {
+			day = tok.day
+		}
+	}
+	return day, true
+}
+
+// notSpending holds money coming in, and "I said that wrong".
+var notSpending = map[string]map[string]bool{
+	"nhận": set("lương thưởng tiền"), "lãnh": set("lương thưởng"), "lĩnh": set("lương thưởng"),
+	"được": set("thưởng hoàn"), "hoàn": set("tiền"), "không": set("phải"),
+}
+
+func (t tokens) isNotSpending() bool {
+	for i := range t {
+		if k := t[i].key; k == "nhầm" || k == "refund" || k == "salary" || (i > 0 && notSpending[t[i-1].key][k]) {
+			return true
+		}
+	}
+	return false
 }
 
 var spokenUnits = map[string]int64{
@@ -205,9 +307,16 @@ func spokenCurrency(word string) string {
 }
 
 // dollars: "đô Úc" is another currency than "đô".
-var dollars = map[string]string{"mỹ": "USD", "úc": "AUD", "sing": "SGD", "singapore": "SGD", "canada": ""}
+var dollars = map[string]string{"mỹ": "USD", "úc": "AUD", "sing": "SGD", "singapore": "SGD",
+	"canada": "", "hồng": "", "hong": "", "hongkong": "", "đài": "", "new": "", "nz": ""}
 
 var half = set("rưỡi rưởi")
+
+// joiners before another number change the amount: "30 đến 35 nghìn", "10 nghìn nhân 2", "một phẩy hai triệu".
+var joiners = set("phẩy phảy chấm đến tới hay hoặc nhân x trừ cộng chia and or to times plus minus -")
+
+// otherUnits after a number make it an amount this parser can't express.
+var otherUnits = set("vạn xu cent cents yên yen won tệ yuan bảng pound pounds bạt baht rúp ringgit kíp riel franc peso")
 
 // strayParts stand alone only when the number around them was not understood.
 var strayParts = set("rưỡi rưởi mươi chục trăm nghìn ngàn nghin ngan triệu trieu tỷ tỉ thousand million")
@@ -315,6 +424,13 @@ func (t tokens) number(i int) (spokenNumber, bool) {
 	return spokenNumber{value: hundreds * one, end: end}, true
 }
 
+// changes reports whether the word at j belongs to the number before it in a way that is not understood.
+func (t tokens) changes(j int) bool {
+	k := t.key(j)
+	return otherUnits[k] || (joiners[k] && t.startsNumber(j+1)) ||
+		(len(k) > 1 && k[0] == 'x' && k[1] >= '0' && k[1] <= '9')
+}
+
 func (t tokens) startsNumber(j int) bool {
 	if t.key(j) == "" {
 		return false
@@ -337,7 +453,7 @@ func (t tokens) scale(j int) int64 {
 func (t tokens) finish(value int64, currency string, end int) (*Amount, int, bool) {
 	exp, known := currencyExponent[currency]
 	k := t.key(end)
-	if !known || half[k] || k == "linh" || k == "lẻ" || t.startsNumber(end) {
+	if !known || half[k] || afterTen[k] != 0 || k == "linh" || k == "lẻ" || t.startsNumber(end) || t.changes(end) {
 		return nil, 0, false
 	}
 	for ; exp > 0; exp-- {
@@ -382,7 +498,11 @@ func (t tokens) read(i int, defaultCurrency string) (amount *Amount, end int, ok
 	}
 
 	total, end, hasUnit := part.value, part.end, false
-	if step := t.scale(end); step != 0 {
+	if t.changes(end) {
+		return nil, 0, false
+	}
+	isShift := t.key(end) == "ca" && part.value < 10*one // "trực hai ca"
+	if step := t.scale(end); step != 0 && !isShift {
 		if total, end, ok = t.withUnits(part, step); !ok {
 			return nil, 0, false
 		}
@@ -434,6 +554,9 @@ func (t tokens) withUnits(part spokenNumber, step int64) (total int64, end int, 
 		last, end = step, end+1
 		if half[t.key(end)] {
 			return total + step/2*one, end + 1, part.isWhole()
+		}
+		if extra := afterTen[t.key(end)]; extra != 0 && last >= 1e6 && t[end].ends {
+			return total + extra*one*(last/10), end + 1, part.isWhole() // "ba triệu tư"
 		}
 		if !t.startsNumber(end) {
 			return total, end, true
