@@ -104,7 +104,7 @@ struct SpendingMedium: View {
     let entry: SpendingEntry
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             if let snapshot = entry.snapshot {
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -220,7 +220,7 @@ private struct LogButton: View {
                     name.font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .padding(.horizontal, 4)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 40)
                 .background(.tint.opacity(0.12), in: .rect(cornerRadius: 10))
             }
             .accessibilityHint(Text("widget.log.name"))
