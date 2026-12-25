@@ -119,10 +119,7 @@ struct RecurringItemView: View {
                 ToolbarItem(placement: .primaryAction) { Button { editing = true } label: { Text(l: "recurring.edit") } }
             }
         }
-        .task(id: model.recurring) {
-            guard let item = status?.item else { return }
-            payments = await model.payments(of: item)
-        }
+        .task(id: model.recurring) { await loadPayments() }
         .sheet(item: $paying) { paying in
             if let item = status?.item { RecurringPaySheet(model: model, item: item, due: paying.due) }
         }
@@ -132,6 +129,19 @@ struct RecurringItemView: View {
     }
 
     private var status: RecurringStatus? { model.recurring.first { $0.id == id } }
+
+    private func loadPayments() async {
+        guard let item = status?.item else { return }
+        payments = await model.payments(of: item)
+    }
+
+    /// An old day is in none of the statuses, so nothing else would reload the history.
+    private func reopen(_ item: RecurringItemRecord, due: CalendarDay) {
+        Task {
+            await model.reopen(item, due: due)
+            await loadPayments()
+        }
+    }
 
     @ViewBuilder private func content(_ status: RecurringStatus) -> some View {
         let item = status.item
@@ -144,7 +154,7 @@ struct RecurringItemView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     DueText(due: due)
                     HStack {
-                        Button { paying = Paying(due: due) } label: { Text(l: "cards.markPaid") }
+                        Button { paying = Paying(due: due) } label: { Text(l: "recurring.markPaid") }
                             .buttonStyle(.borderedProminent)
                         Button { Task { await model.skip(item, due: due) } } label: { Text(l: "recurring.skip") }
                             .buttonStyle(.bordered)
@@ -181,7 +191,7 @@ struct RecurringItemView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Button { Task { await model.reopen(item, due: due) } } label: {
+            Button { reopen(item, due: due) } label: {
                 Text(l: payment.transaction == nil ? "common.undo" : "recurring.notThis")
             }
             .font(.caption)

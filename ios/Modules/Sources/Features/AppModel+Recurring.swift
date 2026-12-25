@@ -48,17 +48,22 @@ extension AppModel {
     }
 
     /// Entries the app already has that may be this payment.
-    func candidates(for item: RecurringItemRecord, due: CalendarDay) async -> [TransactionRecord] {
+    func candidates(for item: RecurringItemRecord, due: CalendarDay) async -> [RecurringCandidate] {
         (try? await recurringStore.candidates(for: item, due: due)) ?? []
     }
 
-    func pay(_ item: RecurringItemRecord, due: CalendarDay, with entry: TransactionRecord) async -> Bool {
-        await saved { try await recurringStore.pay(item.id, due: due, with: entry.id) }
+    func pay(_ item: RecurringItemRecord, due: CalendarDay, with entryId: UUID) async -> Bool {
+        await saved { try await recurringStore.pay(item.id, due: due, with: entryId) }
     }
 
     func pay(_ item: RecurringItemRecord, due: CalendarDay, logging draft: TransactionDraft) async -> Bool {
         guard let entry = draft.newRecord() else { return false }
-        return await saved { try await recurringStore.pay(item.id, due: due, logging: entry); return true }
+        return await saved { try await recurringStore.pay(item.id, due: due, logging: entry) }
+    }
+
+    /// Whether the day still waits to be paid.
+    func isOpen(_ item: RecurringItemRecord, due: CalendarDay) -> Bool {
+        recurring.contains { $0.id == item.id && ($0.next == due || $0.overdue.contains(due)) }
     }
 
     func skip(_ item: RecurringItemRecord, due: CalendarDay) async {

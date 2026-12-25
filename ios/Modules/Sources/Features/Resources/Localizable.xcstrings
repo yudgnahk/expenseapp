@@ -3367,6 +3367,23 @@
         }
       }
     },
+    "recurring.dropsOverdue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdue payments that will be dropped with the new schedule: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi lịch sẽ bỏ %lld kỳ quá hạn chưa trả."
+          }
+        }
+      }
+    },
     "recurring.due": {
       "extractionState": "manual",
       "localizations": {
@@ -3588,6 +3605,23 @@
         }
       }
     },
+    "recurring.markPaid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark paid"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đánh dấu đã trả"
+          }
+        }
+      }
+    },
     "recurring.name": {
       "extractionState": "manual",
       "localizations": {
@@ -3703,6 +3737,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chạm vào khoản đã trả để không bị tính hai lần. Nếu chưa có, ghi khoản mới bên dưới."
+          }
+        }
+      }
+    },
+    "recurring.pick.paidDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted for the one due %@. Tap to move it here."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tính cho kỳ hạn %@. Chạm để chuyển sang kỳ này."
           }
         }
       }
@@ -3951,13 +4002,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When your bank reports this payment, the app marks it paid by itself."
+            "value": "When your bank reports the same amount and the text has this name, the app marks it paid by itself. For a bill whose amount changes, mark it paid yourself."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khi ngân hàng báo khoản này, app tự đánh dấu là đã trả."
+            "value": "Khi ngân hàng báo đúng số tiền và nội dung có tên này, app tự đánh dấu đã trả. Khoản có số tiền thay đổi thì bạn tự đánh dấu nhé."
           }
         }
       }

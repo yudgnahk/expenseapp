@@ -8,8 +8,7 @@ import Persistence
 /// Turns the reminder plans, for card statements and recurring costs, into local notifications. Nothing leaves the phone.
 public enum CardReminderScheduler {
     /// iOS keeps at most 64 pending notifications for an app.
-    private static let limit = 40
-    private static let recurringLimit = 20
+    private static let limit = 60
 
     /// Asks once; iOS remembers the answer.
     static func requestPermission() async -> Bool {
@@ -47,10 +46,11 @@ public enum CardReminderScheduler {
         let bills = try await recurring.statuses(now: now)
         let center = UNUserNotificationCenter.current()
 
-        let cardReminders = ReminderPlan.reminders(for: open, now: now, timeZone: timeZone).prefix(limit)
-        let billReminders = try await recurring.reminders(now: now).prefix(recurringLimit)
-        let planned = cardReminders.map { (id: $0.id, fireAt: $0.fireAt, content: content(for: $0)) }
+        let cardReminders = ReminderPlan.reminders(for: open, now: now, timeZone: timeZone)
+        let billReminders = try await recurring.reminders(now: now)
+        let everything = cardReminders.map { (id: $0.id, fireAt: $0.fireAt, content: content(for: $0)) }
             + billReminders.map { (id: $0.id, fireAt: $0.fireAt, content: content(for: $0)) }
+        let planned = everything.sorted { $0.fireAt < $1.fireAt }.prefix(limit)
         let stale = await center.pendingNotificationRequests().map(\.identifier).filter { id in
             isOurs(id) && !planned.contains { $0.id == id }
         }

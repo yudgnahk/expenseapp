@@ -8,9 +8,11 @@ import SwiftUI
 struct RecurringEditor: View {
     let model: AppModel
     private let item: RecurringItemRecord?
-    /// The due day shown when the sheet opened.
-    private let firstDate: Date
+    /// Late days that a new schedule would drop.
+    private let overdue: [CalendarDay]
     private let onDelete: () -> Void
+    /// The due day shown when the sheet opened.
+    @State private var firstDate: Date
     @State private var name: String
     @State private var amount: AmountInput
     @State private var categoryId: UUID?
@@ -31,7 +33,9 @@ struct RecurringEditor: View {
         self.onDelete = onDelete
         let item = status?.item
         self.item = item
-        firstDate = status?.next?.displayDate ?? Date()
+        overdue = status?.overdue ?? []
+        let firstDate = status?.next?.displayDate ?? Date()
+        _firstDate = State(initialValue: firstDate)
         _date = State(initialValue: firstDate)
         _name = State(initialValue: item?.name ?? "")
         _amount = State(initialValue: item?.money.map { AmountInput($0) } ?? AmountInput(currency: model.primaryCurrency))
@@ -97,7 +101,10 @@ struct RecurringEditor: View {
             }
             .pickerStyle(.segmented)
             Stepper(value: $every, in: 1...24) { Text(verbatim: RecurringItemRecord.repeatText(unit, every: every)) }
-            DatePicker(selection: $date, displayedComponents: .date) { Text(l: "recurring.nextDue") }
+            DatePicker(selection: $date, in: dates, displayedComponents: .date) { Text(l: "recurring.nextDue") }
+            if scheduleChanged, !overdue.isEmpty {
+                Text(verbatim: String(format: L("recurring.dropsOverdue"), overdue.count)).font(.footnote).foregroundStyle(.red)
+            }
             Picker(selection: $remindDaysBefore) {
                 Text(l: "recurring.remind.none").tag(Int?.none)
                 Text(l: "recurring.remind.sameDay").tag(Optional(0))
@@ -132,6 +139,17 @@ struct RecurringEditor: View {
         }
     }
 
+    /// Up to the last day a `CalendarDay` can hold.
+    private var dates: ClosedRange<Date> {
+        let start = min(firstDate, Date().addingTimeInterval(-366 * 86_400))
+        return start...max(firstDate, CalendarDay("2099-12-31")?.displayDate ?? firstDate)
+    }
+
+    private var scheduleChanged: Bool {
+        guard let item else { return false }
+        return unit != item.unit || every != item.every || CalendarDay(date, in: .current) != CalendarDay(firstDate, in: .current)
+    }
+
     private var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func save() {
@@ -139,7 +157,7 @@ struct RecurringEditor: View {
         let day = CalendarDay(date, in: .current).description
         var saved = item ?? RecurringItemRecord(name: cleanName, money: money, startDay: day)
         // An untouched schedule keeps its first day: one that began on the 31st must not move to the 28th.
-        if unit != saved.unit || every != saved.every || day != CalendarDay(firstDate, in: .current).description { saved.startDay = day }
+        if scheduleChanged { saved.startDay = day }
         saved.name = cleanName
         saved.amountMinor = money.minor
         saved.currency = money.currency.code

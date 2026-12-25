@@ -10,7 +10,7 @@ struct RecurringPaySheet: View {
     let item: RecurringItemRecord
     let due: CalendarDay
     @State private var draft: TransactionDraft
-    @State private var candidates: [TransactionRecord] = []
+    @State private var candidates: [RecurringCandidate] = []
     @State private var isTypingAmount = false
     @State private var failed = false
     @State private var isSaving = false
@@ -33,9 +33,17 @@ struct RecurringPaySheet: View {
                 if failed { Text(l: "common.notSaved").foregroundStyle(.red) }
                 if !candidates.isEmpty {
                     Section {
-                        ForEach(candidates, id: \.id) { entry in
-                            Button { finish { await model.pay(item, due: due, with: entry) } } label: {
-                                TransactionRow(transaction: entry, category: model.category(for: entry.categoryId))
+                        ForEach(candidates) { candidate in
+                            Button { finish { await model.pay(item, due: due, with: candidate.id) } } label: {
+                                VStack(alignment: .leading) {
+                                    TransactionRow(transaction: candidate.entry, category: model.category(for: candidate.entry.categoryId))
+                                    if let day = candidate.paidDay {
+                                        Text(verbatim: String(format: L("recurring.pick.paidDay"),
+                                                              day.displayDate.formatted(.dateTime.day().month())))
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
                             }
                             .buttonStyle(.plain)
                             .disabled(isSaving)
@@ -48,7 +56,9 @@ struct RecurringPaySheet: View {
                 }
                 EntryFields(model: model, draft: $draft, isTypingAmount: $isTypingAmount, canChangeKind: false)
             }
-            .task { candidates = await model.candidates(for: item, due: due) }
+            .task(id: model.recent) { candidates = await model.candidates(for: item, due: due) }
+            // The bank's report may arrive and pay it while this is open.
+            .onChange(of: model.recurring) { if !isSaving, !model.isOpen(item, due: due) { dismiss() } }
             .amountKeypad($draft.amount, isShown: isTypingAmount) { isTypingAmount = false }
             .navigationTitle(Text(verbatim: item.name))
             #if os(iOS)
@@ -72,7 +82,7 @@ struct RecurringPaySheet: View {
         isSaving = true
         Task {
             failed = !(await work())
-            if failed { isSaving = false } else { dismiss() }
+            if failed, model.isOpen(item, due: due) { isSaving = false } else { dismiss() }
         }
     }
 }
