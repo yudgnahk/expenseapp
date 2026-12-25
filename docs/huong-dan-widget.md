@@ -8,7 +8,7 @@
 | Ở đâu | Có gì | Chạm vào thì |
 |---|---|---|
 | Màn hình chính, ô nhỏ | Đã chi hôm nay và tháng này | Mở màn ghi khoản mới |
-| Màn hình chính, ô vừa | Như trên, thêm cột 7 ngày và 4 danh mục hay dùng | Mở màn ghi, chọn sẵn danh mục |
+| Màn hình chính, ô vừa | Như trên, thêm cột 7 ngày và 4 danh mục hay dùng | Chạm danh mục: mở màn ghi, chọn sẵn danh mục đó. Chạm chỗ khác: mở app |
 | Màn hình khóa, ô chữ nhật | Đã chi hôm nay và tháng này | Mở màn ghi |
 | Màn hình khóa, dòng trên đồng hồ | Đã chi hôm nay | Mở màn ghi |
 | Màn hình khóa, ô tròn | Nút "+" | Mở màn ghi |
@@ -30,6 +30,8 @@ vào widget: bạn vẫn nhập số tiền và bấm Lưu.
   **Cài đặt > Hiện số tiền trên widget** trong app. Tắt mục này thì số tiền bị xóa khỏi chỗ widget đọc.
 - iPhone cũng có mục riêng: **Cài đặt > Face ID & Mật mã > Cho phép truy cập khi bị khóa**. Tắt widget màn hình khóa
   ở đó thì iPhone che số tiền đến khi mở khóa.
+- Xóa app thì iPhone có thể vẫn giữ tổng chi từng ngày của tháng này trong Keychain (không có tên khoản hay ghi chú).
+  Muốn xóa hẳn, tắt **Hiện số tiền trên widget** trước khi xóa app.
 
 ## 3. Cần thử trên iPhone
 
@@ -46,10 +48,10 @@ vào widget: bạn vẫn nhập số tiền và bấm Lưu.
 9. Sáng hôm sau, chưa mở app: "Hôm nay" về 0.
 
 **Nếu widget không hiện số** ("Chưa có số liệu" dù đã mở app): chụp dòng **Widget data** ở cuối phần Cài đặt trong app.
-Nút "+" vẫn dùng được.
+Nút "+" vẫn dùng được. "Keychain OK, app only" nghĩa là app ghi được nhưng widget không đọc được chỗ đó.
 
 **Nếu app không có trong danh sách tiện ích, hoặc widget trống trơn:** nhiều khả năng iPhone không cho phần widget chạy
 với Apple ID miễn phí. App vẫn dùng bình thường.
 
 **Nếu Sideloadly không cài được:** chọn **Remove App Extensions** trong Advanced Options rồi cài lại. App chạy như cũ,
-không có widget.
+không có widget. Nếu vẫn lỗi, cài đè lại bản .ipa trước đó. **Đừng xóa app trên iPhone**, vì xóa app là mất các khoản đã ghi.

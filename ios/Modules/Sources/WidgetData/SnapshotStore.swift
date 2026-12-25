@@ -38,8 +38,9 @@ public struct SnapshotStore: Sendable {
                 try place.write(data)
                 changed = true
             } catch {
-                // Old amounts must not stay where the user has just hidden them.
-                try? place.delete()
+                // Old amounts must not stay where the user has just hidden them, nor on a widget drawn from them.
+                let hadData = ((try? place.read()) ?? nil) != nil
+                if hadData, (try? place.delete()) != nil { changed = true }
             }
         }
         return changed
