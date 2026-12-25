@@ -143,13 +143,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Pay and your bank's notifications can log spending and card statements by themselves. Set each up once; it takes about a minute."
+            "value": "Apple Pay and your bank's notifications can log spending and card statements by themselves. You set each up only once."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Pay và thông báo ngân hàng có thể tự ghi chi tiêu và sao kê thẻ. Mỗi loại chỉ cài một lần, khoảng một phút."
+            "value": "Apple Pay và thông báo ngân hàng có thể tự ghi chi tiêu và sao kê thẻ. Mỗi loại chỉ cài một lần."
           }
         }
       }
