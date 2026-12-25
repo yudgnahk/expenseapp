@@ -60,7 +60,7 @@ public struct ImageLogger: Sendable {
             return try await database.writer.write { db in
                 let scan = try compare(payments, isReceipt: isReceipt, now: now, db)
                 if scan.items.allSatisfy({ $0.match == .logged && $0.payment.money != nil }) { return .alreadyLogged }
-                guard scan.items.count == 1, let item = scan.items.first, item.payment.isClear, item.match == .new,
+                guard scan.items.count == 1, let item = scan.items.first, item.payment.isSure, item.match == .new,
                       let record = try record(item.payment, source: .screenshot, now: now, db) else { return .choose(scan) }
                 try record.insert(db)
                 return .logged(record)
@@ -132,15 +132,21 @@ public struct ImageLogger: Sendable {
         let isOther = !names.isEmpty && !known.isEmpty && !isAlike
         switch payment.moment.precision {
         case .minute:
-            if gap <= DuplicateRule.window { return isOther ? .maybeLogged : .logged }
+            if gap <= DuplicateRule.window {
+                let isOtherCard = payment.last4 != nil && row.cardLast4 != nil && payment.last4 != row.cardLast4
+                // An image shows the exact minute, so two images with different times are two payments, most likely.
+                let isOtherTime = (row.source == .screenshot || row.source == .receipt) && gap >= 60
+                return isOther || isOtherCard || isOtherTime ? .maybeLogged : .logged
+            }
             // The user types a purchase later, and another image may have shown only the day.
             let isExact = row.source == .notification || row.source == .applepay
             return !isExact && !isOther && isSameDay(row, payment) ? .maybeLogged : .new
         case .day:
-            guard isSameDay(row, payment), !isOther else { return .new }
+            // Banks and shops write the same name differently, so another name is no proof of another payment.
+            guard isSameDay(row, payment) else { return .new }
             return isAlike ? .logged : .maybeLogged
         case .unknown:
-            return gap <= 86_400 && !isOther ? .maybeLogged : .new
+            return gap <= 86_400 ? .maybeLogged : .new
         }
     }
 

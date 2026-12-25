@@ -16,10 +16,10 @@ import Testing
     }
 
     private func payment(_ amount: Int64 = 45_000, _ payee: String? = "Pho So 8", id: Int = 0, minutesAgo: Double = 0,
-                         _ precision: PaymentMoment.Precision = .minute, doubts: Set<ImagePayment.Doubt> = []) -> ImagePayment {
+                         _ precision: PaymentMoment.Precision = .minute, doubts: Set<ImagePayment.Doubt> = [], card: String = "5678", isConfirmed: Bool = true) -> ImagePayment {
         let money = Money(minor: amount, currency: .vnd)
-        return ImagePayment(id: id, money: money, choices: [money], payee: payee, last4: "5678",
-                            moment: PaymentMoment(Phone.now.addingTimeInterval(-minutesAgo * 60), precision), doubts: doubts)
+        return ImagePayment(id: id, money: money, choices: [money], payee: payee, last4: card,
+                            moment: PaymentMoment(Phone.now.addingTimeInterval(-minutesAgo * 60), precision), doubts: doubts, isConfirmed: isConfirmed)
     }
 
     private func run(_ payments: ImagePayment...) async throws -> ImageLogger.Outcome {
@@ -49,6 +49,7 @@ import Testing
         let doubtful: [[ImagePayment]] = [
             [payment(), payment(55_000, id: 1)],
             [payment(doubts: [.notCompleted])],
+            [payment(isConfirmed: false)],
             [ImagePayment(money: nil, choices: [Money(minor: 1, currency: .vnd)], moment: PaymentMoment(Phone.now, .minute))],
         ]
         for payments in doubtful {
@@ -68,11 +69,19 @@ import Testing
         #expect(try await matches(payment(id: 0, minutesAgo: 5), payment(id: 1, minutesAgo: 6)) == [.logged, .new])
     }
 
+    @Test func aLikePaymentMinutesApartIsNotHidden() async throws {
+        _ = try await run(payment(minutesAgo: 8))
+        // Another time on the image, or another card: the user decides, and nothing is dropped as "logged already".
+        #expect(try await matches(payment()) == [.maybeLogged])
+        try await phone.notify("Thẻ *5678 chi tiêu 99.000 VND tại PHO SO 8 HCM.", app: "Bank A")
+        #expect(try await matches(payment(99_000, card: "1111")) == [.maybeLogged])
+    }
+
     @Test func howSureDependsOnWhatTheImageShows() async throws {
         _ = try await run(payment())
         #expect(try await matches(payment(minutesAgo: 60, .day)) == [.logged])
         #expect(try await matches(payment(45_000, nil, minutesAgo: 60, .day)) == [.maybeLogged])
-        #expect(try await matches(payment(45_000, "Tra Sua Mau", minutesAgo: 60, .day)) == [.new])
+        #expect(try await matches(payment(45_000, "Tra Sua Mau", minutesAgo: 60, .day)) == [.maybeLogged])
         #expect(try await matches(payment(.init(45_000), nil, .unknown)) == [.maybeLogged])
         #expect(try await matches(payment(45_000, "Tra Sua Mau")) == [.maybeLogged])
         #expect(try await matches(payment(45_001)) == [.new])

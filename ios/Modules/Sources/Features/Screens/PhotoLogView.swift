@@ -191,7 +191,12 @@ private struct PickRow: View {
             ForEach(payment.choices, id: \.self) { money in
                 Button { choose(money) } label: { Text(money.formatted()) }
             }
-            Button { pick.typed = "" } label: { Text(l: "photo.otherAmount") }
+            Button {
+                // The figure being replaced must not be logged while the field is still empty.
+                pick.typed = ""
+                pick.money = nil
+                pick.isOn = false
+            } label: { Text(l: "photo.otherAmount") }
         } label: {
             HStack(spacing: 4) {
                 Text(pick.money?.formatted() ?? L("photo.pickAmount")).font(.headline)
@@ -204,9 +209,11 @@ private struct PickRow: View {
         TextField(text: Binding(get: { pick.typed ?? "" }, set: { text in
             pick.typed = text
             let currency = payment.choices.first?.currency ?? .vnd
-            let money = AmountParser.findAll(in: text, defaultCurrency: currency).first?.money
-            pick.money = money.flatMap { $0.minor > 0 ? $0 : nil }
-            pick.isOn = pick.money != nil
+            // "1 250 000" is one figure here, and two figures are none.
+            let joined = text.replacingOccurrences(of: #"(?<=[0-9])\s+(?=[0-9]{3}(?![0-9]))"#, with: "", options: .regularExpression)
+            let found = AmountParser.findAll(in: joined, defaultCurrency: currency)
+            pick.money = found.count == 1 ? found.first.flatMap { $0.money.minor > 0 ? $0.money : nil } : nil
+            pick.isOn = pick.money != nil && pick.item.match(for: pick.money) == .new
         })) { Text(l: "resolve.amount") }
         #if os(iOS)
         .keyboardType(.numbersAndPunctuation)
