@@ -6,6 +6,7 @@ public struct RootView: View {
     @Bindable var model: AppModel
     @State private var showingLog = false
     @State private var isReady = false
+    @State private var startsWithVoice = false
     @Environment(\.scenePhase) private var scenePhase
     /// Debug builds pass developer tools (the week 1 spike lab); shown at the end of Settings.
     let developerMenu: AnyView?
@@ -45,32 +46,58 @@ public struct RootView: View {
                 .tabItem { Label { Text(l: "tab.settings") } icon: { Image(systemName: "gearshape") } }
         }
         .sheet(isPresented: $showingLog) {
-            LogSheet(model: model)
+            LogSheet(model: model, startsWithVoice: startsWithVoice)
         }
+        .onChange(of: showingLog) { _, isShown in if !isShown { startsWithVoice = false } }
         #if os(iOS)
-        .fullScreenCover(isPresented: showingOnboarding, onDismiss: showWaitingLink) {
+        .fullScreenCover(isPresented: showingOnboarding, onDismiss: openWhatWaits) {
             OnboardingView(model: model)
         }
         #endif
         .task {
             await model.start()
             isReady = true
-            showWaitingLink()
+            openWhatWaits()
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
                 model.updateWidgets()
                 Task { await model.refreshAutoLog() }
             }
+            openWhatWaits()
         }
-        .onChange(of: LinkInbox.shared.pending) { showWaitingLink() }
+        .onChange(of: LinkInbox.shared.pending) { openWhatWaits() }
+        .onChange(of: VoiceRequest.shared.isWaiting) { openWhatWaits() }
+        .onChange(of: model.lock.hidesApp) { openWhatWaits() }
         .onChange(of: model.lock.isOn) { model.updateWidgets() }
     }
 
-    /// A widget asked for the log form. The form takes the link from the inbox.
-    private func showWaitingLink() {
-        guard isReady, model.hasCompletedOnboarding, LinkInbox.shared.pending != nil else { return }
-        showingLog = true
+    /// A widget, Siri or Back Tap asked for the log form before it could open: the app was starting, locked, or not yet in
+    /// front. The microphone works only once the app is on screen.
+    private func openWhatWaits() {
+        guard isReady, scenePhase == .active, !model.lock.hidesApp else { return }
+        let hasVoice = VoiceRequest.shared.isWaiting
+        guard model.hasCompletedOnboarding else {
+            if hasVoice { skipOnboarding() }
+            return
+        }
+        if hasVoice, VoiceRequest.shared.take(), !showingLog {
+            // An open log sheet stays as it is.
+            (startsWithVoice, showingLog) = (true, true)
+        } else if LinkInbox.shared.pending != nil {
+            // The form takes the link from the inbox.
+            showingLog = true
+        }
+    }
+
+    /// They set up a shortcut, so they know the app. The sheet can only open once the welcome screen has closed;
+    /// when that never appeared, nothing tells us, so look again a moment later.
+    private func skipOnboarding() {
+        model.hasCompletedOnboarding = true
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            openWhatWaits()
+        }
     }
 }
 

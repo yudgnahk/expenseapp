@@ -31,6 +31,8 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | Widgets read a small file the app leaves for them (`WidgetData`), never the database. The database does not move, and the sideload build checks that | A move could lose entries, and a widget that opens the database can block the app. |
 | 2026-12-25 | The file goes through the App Group and, as a second way, the Keychain. The "+" buttons need neither | Nobody documents what Sideloadly leaves with a free Apple ID. |
 | 2026-12-25 | Widgets hide amounts while the app lock is on, unless the user turns them on for that case. Hidden amounts are not written for the widgets at all | A Lock Screen is read by anyone who picks up the phone. Proposed; the owner has not confirmed it yet. |
+| 2026-12-25 | Speech becomes text on the phone only (`DictationTranscriber`, iOS 26+). Where that is not possible the voice screen says so; it never falls back to a server | Same rule as for notifications: nothing leaves the phone without the owner's yes. Vietnamese is on Apple's on-device dictation list; `SpeechTranscriber` does not have it. |
+| 2026-12-25 | Siri asks for the expense in a second turn, and an unclear amount is asked again, never guessed | Siri phrases can't hold free text. "Ba hai nghìn" can be 32 or 3 and 2 thousand. |
 
 ## Open risks
 
@@ -42,3 +44,5 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 - Whether the Keychain works in a build signed by Sideloadly with a free Apple ID. Turning the lock on reads the PIN back first, so a failure shows as "could not be saved" and never locks the user out.
 - Whether a widget extension runs, and gets the App Group, in a build signed by Sideloadly with a free Apple ID. Apple lists App Groups for free accounts; users of other apps report both that it works and that iOS stops the extension. Only an iPhone can tell. If it fails, "Remove App Extensions" in Sideloadly installs the app without widgets.
 - Moving from the sideload build to one with an App Group (a paid account) moves the database. Entries must be copied over first; nothing does that yet.
+- Whether Vietnamese speech works on the owner's iPhone, how well it hears amounts, and whether Siri knows the app's name in Vietnamese. Test on the iPhone.
+- What Siri itself hears may be handled by Apple, by Siri's own rules; the app can't change or check that. The voice screen in the app does not use Siri.

@@ -40,6 +40,8 @@ Do not copy the look, name, copy or assets of any existing app.
 `backend/internal/parse/amount.go` and `ios/Modules/Sources/OnDeviceParser/AmountParser.swift`
 implement the same rules with the same regex. Both are tested against `eval/fixtures/`.
 Change both in the same PR and add a fixture for the new case.
+The same goes for quick text (`quicktext.go`, `QuickTextParser.swift`) and speech
+(`spoken.go`, `SpokenTextParser.swift` with `SpokenAmountReader.swift`).
 
 ## Review gates
 

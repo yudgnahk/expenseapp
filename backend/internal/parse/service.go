@@ -47,15 +47,20 @@ func (s *Service) Parse(ctx context.Context, req Request) (Result, error) {
 		req.TimeZone = time.UTC
 	}
 	// Rule path: free, instant, and enough for "cà phê 35k".
-	if (req.Kind == KindText || req.Kind == KindVoice) && len(req.Images) == 0 {
-		if items, ok := ParseQuickText(req.Text, req.PrimaryCurrency); ok {
+	if len(req.Images) == 0 {
+		if items, ok := ruleItems(req); ok {
 			txs := make([]Transaction, 0, len(items))
 			for _, it := range items {
-				txs = append(txs, Transaction{
+				tx := Transaction{
 					Kind: "expense", AmountMinor: it.Amount.Minor, Currency: it.Amount.Currency,
 					Note:       it.Description,
 					Confidence: Confidence{Amount: 1, Currency: 1, Category: 0, OccurredAt: 1},
-				})
+				}
+				if it.DaysAgo > 0 {
+					day := req.Now.In(req.TimeZone).AddDate(0, 0, -it.DaysAgo)
+					tx.OccurredAt = &day
+				}
+				txs = append(txs, tx)
 			}
 			return Result{Transactions: txs, Source: "rules"}, nil
 		}
@@ -72,6 +77,21 @@ func (s *Service) Parse(ctx context.Context, req Request) (Result, error) {
 		}
 	}
 	return Result{Transactions: txs, Source: s.Provider.Name(), Usage: &usage}, nil
+}
+
+// ruleItems reads typed or spoken text without an LLM. ok is false when it is unclear.
+func ruleItems(req Request) (items []SpokenItem, ok bool) {
+	switch req.Kind {
+	case KindVoice:
+		return ParseSpokenText(req.Text, req.PrimaryCurrency)
+	case KindText:
+		typed, ok := ParseQuickText(req.Text, req.PrimaryCurrency)
+		for _, it := range typed {
+			items = append(items, SpokenItem{QuickItem: it})
+		}
+		return items, ok
+	}
+	return nil, false
 }
 
 // Validate checks a model suggestion. A field that fails is cleared and its
