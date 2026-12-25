@@ -322,15 +322,16 @@ public struct RecurringStore: Sendable {
 
     // MARK: - A report of something already marked paid
 
-    /// The entry the user wrote for a bill that this new report is about: same amount, a few days apart.
+    /// The entry the user wrote, or logged from a picture, for a bill that this new report is about: same amount, a few days apart.
     /// `isAlike` when the report also names the item and nothing says it was paid another way.
     static func paidByHand(_ report: TransactionRecord, _ db: Database) throws -> (entry: TransactionRecord, isAlike: Bool)? {
         let rows = try Row.fetchAll(db, sql: """
             SELECT t.*, i.name AS item_name FROM transactions t
             JOIN recurring_payments p ON p.transaction_id = t.id AND p.deleted_at IS NULL AND p.state = 'paid'
             JOIN recurring_items i ON i.id = p.item_id
-            WHERE t.source IN ('manual', 'text', 'voice') AND t.kind = ? AND t.deleted_at IS NULL AND t.merged_into_id IS NULL
-              AND t.amount_minor = ? AND t.currency = ? AND t.occurred_at BETWEEN ? AND ?
+            WHERE t.source IN ('manual', 'text', 'voice', 'receipt', 'screenshot') AND t.kind = ?
+              AND t.deleted_at IS NULL AND t.merged_into_id IS NULL AND t.amount_minor = ? AND t.currency = ?
+              AND t.occurred_at BETWEEN ? AND ?
             ORDER BY t.occurred_at DESC
             """, arguments: [report.kind.rawValue, report.amountMinor, report.currency,
                              report.occurredAt.addingTimeInterval(-reportWindow), report.occurredAt.addingTimeInterval(reportWindow)])
