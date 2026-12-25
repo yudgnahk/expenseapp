@@ -25,10 +25,15 @@ public final class AppModel {
     /// Notifications the app could not read.
     public internal(set) var unclearNotifications: [InboxRecord] = []
 
+    /// How every budget stands this month.
+    public internal(set) var budgets = BudgetReport.empty
+
     /// Nil in previews: no auto-logging and no reminders.
     @ObservationIgnored let autoLogger: AutoLogger?
     @ObservationIgnored let shortcutLinks: ShortcutLinks
     @ObservationIgnored var autoLogObservations: [Task<Void, Never>] = []
+    @ObservationIgnored var budgetData = BudgetData()
+    @ObservationIgnored var budgetObservations: [Task<Void, Never>] = []
     @ObservationIgnored let store: TransactionStore
     @ObservationIgnored let api: APIClient?
     @ObservationIgnored private var observation: Task<Void, Never>?
@@ -60,6 +65,7 @@ public final class AppModel {
             }
         }
         observeAutoLog()
+        observeBudgets()
     }
 
     private func apply(recent list: [TransactionRecord]) async {
