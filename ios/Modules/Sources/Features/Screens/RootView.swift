@@ -18,6 +18,16 @@ public struct RootView: View {
     }
 
     public var body: some View {
+        Group {
+            // Before the first unlock the screens are not made at all, so nothing can show for a moment.
+            if model.lock.hasOpened { screens } else { Color.clear }
+        }
+        #if os(iOS)
+        .background(LockShield(lock: model.lock, isShown: model.lock.hidesApp))
+        #endif
+    }
+
+    private var screens: some View {
         TabView {
             NavigationStack { OverviewView(model: model, showingLog: $showingLog) }
                 .tabItem { Label { Text(l: "tab.overview") } icon: { Image(systemName: "house") } }

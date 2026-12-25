@@ -41,15 +41,18 @@ let package = Package(
                 "BankNotifications", "Core", "OnDeviceParser", "Persistence", .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
+        // Face ID and PIN lock: the rules, the Keychain and iOS's own checks. No screens.
+        .target(name: "AppLock"),
         // HTTP client for docs/openapi.yaml.
         .target(name: "APIClient", dependencies: ["Core"]),
         // SwiftUI screens.
         .target(
             name: "Features",
-            dependencies: ["APIClient", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence"],
+            dependencies: ["APIClient", "AppLock", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence"],
             resources: [.process("Resources")]
         ),
         .target(name: "Spikes", dependencies: ["Core", "OnDeviceParser", "Persistence"]),
+        .testTarget(name: "AppLockTests", dependencies: ["AppLock"]),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
         .testTarget(name: "OnDeviceParserTests", dependencies: ["Core", "OnDeviceParser"]),
         .testTarget(name: "BankNotificationsTests", dependencies: ["BankNotifications", "Core"]),
