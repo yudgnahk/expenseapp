@@ -70,9 +70,10 @@ public struct ReviewStore: Sendable {
                 let filled = Set((extra.mergeFilled ?? "").split(separator: ",").map(String.init))
                 // Only take back a value the user has not changed since.
                 if filled.contains("merchant"), main.merchant == extra.merchant {
-                    main.merchant = nil
+                    main.merchant = MergeUndo.oldMerchant(in: filled)
                     if main.source == .applepay { main.needsReview = true }
                 }
+                if filled.contains(MergeUndo.needsReview) { main.needsReview = true }
                 if filled.contains("note"), main.note == extra.note { main.note = nil }
                 if filled.contains("payment_method_id"), main.paymentMethodId == extra.paymentMethodId { main.paymentMethodId = nil }
                 if filled.contains("card_last4"), main.cardLast4 == extra.cardLast4 { main.cardLast4 = nil }

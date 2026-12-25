@@ -56,7 +56,7 @@ Khi bản cài chưa có link phím tắt làm sẵn (phần 3), trang đầu l�
 1. Bấm **Mở app Phím tắt**, đặt tên đúng như app ghi: `ExpenseApp Apple Pay` hoặc `ExpenseApp Bank`. Nút chạy thử tìm phím tắt theo tên này.
 2. Thêm trình kích hoạt:
    - Apple Pay: **Automation > Transaction**, để mọi thẻ.
-   - Thông báo: **Automation > Notification**, chọn các app ngân hàng, ví và mua sắm (chọn nhiều app một lần được).
+   - Thông báo: **Automation > Notification**, chọn các app ngân hàng, ví và mua sắm (chọn nhiều app một lần được). Nếu danh sách có app Ví (Wallet) của Apple thì đừng chọn: Apple Pay đã có phím tắt riêng.
 3. Thêm hành động của app ngay bên dưới:
    - Apple Pay: **Ghi thanh toán Apple Pay**, điền Số tiền, Cửa hàng, Thẻ.
    - Thông báo: **Ghi thông báo**. Ô **Thông báo** có thể tự điền; nếu trống thì chọn biến **Notification**. Bấm mũi tên và điền thêm Tiêu đề, Phụ đề, Nội dung, Ứng dụng.
@@ -107,6 +107,7 @@ Phím tắt mang biểu tượng của app là nhờ bản cài có biểu tư�
 | Ngân hàng | Sao kê | Giao dịch |
 |---|---|---|
 | HSBC | Khớp một ảnh chụp danh sách tin trong app ngân hàng. Chữ trên thông báo đẩy có thể khác. | Chưa có mẫu thật |
+| Techcombank | Chưa có mẫu thật | Khớp một thông báo chi tiêu thẻ trên màn hình khoá: đọc được số tiền, 4 số cuối thẻ, giờ và cửa hàng. Tên cửa hàng kiểu `PAYOO*TENCUAHANG_1234` được thay bằng tên từ Apple Pay khi hai bên cùng báo một khoản. |
 | Ngân hàng khác | Đọc theo từ khoá chung, app nhờ bạn xác nhận số | Đọc theo từ khoá chung, chưa có mẫu thật |
 
 Muốn thêm một ngân hàng: chụp thông báo trên **màn hình khoá** (không phải trong app ngân hàng), che thông tin riêng.

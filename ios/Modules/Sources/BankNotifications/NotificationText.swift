@@ -165,11 +165,16 @@ package struct NotificationText {
 
     // MARK: - Card digits
 
-    private static let maskedDigits = #"[x*•#]\s?-?([0-9]{4})(?![0-9])"#
+    /// "*5678", "x5678", and "4 .... .... 5678" from Techcombank. Dots also end a cut sentence, so after them
+    /// money, a date or a time is not a card.
+    private static let maskedDigits = #"(?:[x*•#]\s?-?([0-9]{4})(?![0-9])"#
+        + #"|(?:\.{3,}|…)[^\S\n]?([0-9]{4})(?![0-9]|[/\-.,:][0-9]|\s?(?:\#(codes)|dong|d|k|₫)(?![a-z0-9])))"#
 
     /// The last four digits of the card or account, when the bank shows them.
     func last4() -> String? {
-        if let m = matches(Self.maskedDigits).first { return folded.substring(with: m.range(at: 1)) }
+        if let m = matches(Self.maskedDigits).first {
+            return folded.substring(with: m.range(at: m.range(at: 1).location == NSNotFound ? 2 : 1))
+        }
         return labelledDigits().first.map { folded.substring(with: $0) }
     }
 

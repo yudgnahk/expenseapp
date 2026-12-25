@@ -207,6 +207,16 @@ public struct AutoLogger: Sendable {
             filled.append("merchant")
             // The shop was all that Apple Pay left out.
             if main.source == .applepay, main.possibleDuplicateOfId == nil { main.needsReview = false }
+        } else if main.source == .notification, extra.source == .applepay, main.version == 1,
+                  let v = extra.merchant, let old = main.merchant, v != old {
+            // Apple Pay has the shop's own name; the bank may write "PAYOO*TIEMHOAMAI_0418". A row changed since keeps its name.
+            main.merchant = v
+            filled += ["merchant", MergeUndo.oldMerchant(old)]
+        }
+        if main.source == .notification, extra.source == .applepay, main.needsReview, main.possibleDuplicateOfId == nil {
+            // Two places report the same payment, so what the bank's text left open is settled.
+            main.needsReview = false
+            filled.append(MergeUndo.needsReview)
         }
         if main.note == nil, let v = extra.note { main.note = v; filled.append("note") }
         if main.paymentMethodId == nil, let v = extra.paymentMethodId { main.paymentMethodId = v; filled.append("payment_method_id") }
@@ -218,6 +228,21 @@ public struct AutoLogger: Sendable {
         extra.mergedIntoId = main.id
         extra.mergeFilled = filled.joined(separator: ",")
         extra.possibleDuplicateOfId = nil
+    }
+}
+
+/// What `TransactionRecord.mergeFilled` holds beside the names of filled fields.
+enum MergeUndo {
+    static let needsReview = "needs_review"
+    private static let oldMerchantKey = "old_merchant="
+
+    /// Encoded, because a shop's name may hold the comma that separates the list.
+    static func oldMerchant(_ name: String) -> String {
+        oldMerchantKey + (name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+    }
+
+    static func oldMerchant(in filled: Set<String>) -> String? {
+        filled.first { $0.hasPrefix(oldMerchantKey) }.flatMap { String($0.dropFirst(oldMerchantKey.count)).removingPercentEncoding }
     }
 }
 

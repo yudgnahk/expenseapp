@@ -67,7 +67,7 @@ enum Vocabulary {
     static let accountNumber = #"\b(?:tk|stk|tai khoan|account|acct|a/c)\b[ :.]{0,3}[0-9x*]{4,}"#
 
     static let plainVietnamese = #"\b(?:luc|tai|so du|sd|gd|giao dich|cua|ngay|da|thanh toan)\b"#
-    static let merchant = #"\b(?:tai|at)\s+(?!khoan\b|[0-9])(.{2,60}?)(?=\s+(?:vao|luc|ngay|on|bang|qua|with|using|so tien|for|via)\b|\s*[.;,(\n]|\s+[0-9]{1,2}[:/\-]|\s+[+\-−][0-9]|$)"#
+    static let merchant = #"\b(?:tai|at)\s+(?!khoan\b|[0-9])(.{2,60}?)(?=\s+(?:vao|luc|ngay|on|bang|qua|with|using|so tien|for|via)\b|\s*[.…;,(\n]|\s+[0-9]{1,2}[:/\-]|\s+[+\-−][0-9]|$)"#
     static let note = #"\b(?:nd|noi dung|content|description|desc)\s?:\s*(.{2,80}?)(?=[.;\n]|$)"#
     static let time = #"(?<![0-9:])([01]?[0-9]|2[0-3]):([0-5][0-9])(?::[0-5][0-9])?(?:\s?(am|pm|sa|ch)\b)?(?![0-9])"#
 }
