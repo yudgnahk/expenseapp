@@ -32,13 +32,26 @@ public struct RootView: View {
             LogSheet(model: model)
         }
         #if os(iOS)
-        .fullScreenCover(isPresented: showingOnboarding) {
+        .fullScreenCover(isPresented: showingOnboarding, onDismiss: showWaitingScan) {
             OnboardingView(model: model)
         }
         #endif
         .task { await model.start() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await model.refreshAutoLog() } }
+            showWaitingScan()
+        }
+        .onChange(of: ScanInbox.shared.scan?.id) { showWaitingScan() }
+    }
+
+    /// The screenshot shortcut found something that only the user can settle.
+    private func showWaitingScan() {
+        guard scenePhase == .active, ScanInbox.shared.hasFreshScan else { return }
+        if model.hasCompletedOnboarding {
+            showingLog = true
+        } else {
+            // They set up a shortcut, so they know the app. The sheet can only open once the welcome screen has closed.
+            model.hasCompletedOnboarding = true
         }
     }
 }

@@ -18,6 +18,7 @@ struct LogSheet: View {
     @Bindable var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var mode: Mode = .text
+    @State private var photoLog = PhotoLog()
     @State private var text = ""
     @State private var needsReview = false
 
@@ -42,13 +43,13 @@ struct LogSheet: View {
                     // TODO(week 4): SpeechAnalyzer on device, then the same text path.
                     Text(l: "log.comingSoon").foregroundStyle(.secondary)
                 case .photo:
-                    // TODO(week 4): PhotosPicker + Vision OCR on device; images go to the server only if OCR is poor.
-                    Text(l: "log.comingSoon").foregroundStyle(.secondary)
+                    PhotoLogView(model: model, log: photoLog) { dismiss() }
                 case .manual:
                     // TODO(week 2): amount keypad, category grid, date, note.
                     Text(l: "log.comingSoon").foregroundStyle(.secondary)
                 }
             }
+            .onChange(of: ScanInbox.shared.scan?.id, initial: true) { if photoLog.takeWaitingScan() { mode = .photo } }
             .navigationTitle(Text(l: "log.title"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

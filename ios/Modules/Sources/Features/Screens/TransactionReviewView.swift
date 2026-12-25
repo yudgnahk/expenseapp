@@ -84,6 +84,7 @@ struct TransactionReviewView: View {
 
     private func source(of t: TransactionRecord) -> String {
         if t.source == .applepay { return "Apple Pay" }
+        if t.source == .screenshot || t.source == .receipt { return L("review.fromImage") }
         guard let app = t.sourceApp else { return L("review.typed") }
         return app.isEmpty ? L("review.unknownApp") : app
     }
