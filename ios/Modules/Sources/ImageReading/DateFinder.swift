@@ -32,6 +32,8 @@ struct DateFinder {
         guard let day else { return [] }
         return text.days(reference: day).filter { found in
             let written = text.folded.substring(with: found.range)
+            // "Hỗ trợ 24/7" is not 24 July.
+            if written == "24/7" { return false }
             return written.contains("/") || written.contains(where: \.isLetter) || written.filter { "-.".contains($0) }.count == 2
         }
     }

@@ -69,12 +69,13 @@ public enum ImageText {
         return kept
     }
 
-    /// Runs of three digits or more, without the marks between them.
+    /// Runs of three digits or more, without the marks between them, and short ones with a unit: "35k", "1,5 triệu".
     private static func numbers(in text: String) -> [String] {
-        NotificationText(AmountFinder.cleaned(text)).matches(#"[0-9][0-9.,]*"#).compactMap { match in
-            let digits = (AmountFinder.cleaned(text).precomposedStringWithCanonicalMapping as NSString)
-                .substring(with: match.range).filter(\.isNumber)
-            return digits.count >= 3 ? digits : nil
+        let text = NotificationText(AmountFinder.cleaned(text))
+        return text.matches(#"([$€£¥]\s?)?([0-9][0-9.,]*)(?:\s?(k|nghin|ngan|trieu|tr|d|dong|vnd)(?![a-z0-9]))?"#).compactMap { match in
+            let digits = text.folded.substring(with: match.range(at: 2)).filter(\.isNumber)
+            let hasUnit = match.range(at: 1).location != NSNotFound || match.range(at: 3).location != NSNotFound
+            return digits.count >= 3 || hasUnit ? digits : nil
         }
     }
 
