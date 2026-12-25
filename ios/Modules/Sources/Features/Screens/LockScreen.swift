@@ -4,6 +4,8 @@ import SwiftUI
 /// What stands in front of the whole app while it is locked, or while iOS shows it from outside.
 struct LockScreen: View {
     let lock: AppLock
+    /// Whether the app really is in front.
+    let isInFront: @MainActor () -> Bool
     @State private var message: String?
     @State private var biometry = Biometry.none
 
@@ -19,14 +21,14 @@ struct LockScreen: View {
                     .foregroundStyle(.tint)
                     .accessibilityLabel(Text(l: "lock.covered"))
             } else if lock.isResettingPIN {
-                NewPINPad { try lock.finishReset(pin: $0) }
+                NewPINPad(onTurnOff: { lock.turnOffInstead() }, onDone: { try lock.finishReset(pin: $0) })
             } else {
                 PINPad(title: "lock.enter", message: message, biometry: biometry) {
                     Task { await lock.unlockWithBiometrics(reason: L("lock.reason")) }
                 } onFull: { pin in
                     message = lock.unlock(pin: pin).message
                 } extra: {
-                    ForgotPINButton { _ = await lock.startReset(reason: L("lock.reason.forgot")) }
+                    ForgotPINButton(lock: lock, message: $message) { _ = await lock.startReset(reason: L("lock.reason.forgot")) }
                 }
             }
         }
@@ -36,14 +38,28 @@ struct LockScreen: View {
             Task { await lock.askByItself(reason: L("lock.reason")) }
         }
         .onChange(of: lock.isLocked) { message = nil }
+        .task(id: lock.isCovered) {
+            // Developers report that iOS sometimes doesn't say the app is active again after Face ID.
+            while lock.isCovered, (try? await Task.sleep(for: .milliseconds(500))) != nil {
+                if isInFront() { lock.uncover() }
+            }
+        }
     }
 }
 
 struct ForgotPINButton: View {
+    let lock: AppLock
+    @Binding var message: String?
     let action: () async -> Void
 
     var body: some View {
-        Button { Task { await action() } } label: { Text(l: "lock.forgot") }.font(.subheadline)
+        Button {
+            guard lock.canReset else {
+                message = L("lock.noPasscode")
+                return
+            }
+            Task { await action() }
+        } label: { Text(l: "lock.forgot") }.font(.subheadline)
     }
 }
 
@@ -52,8 +68,6 @@ struct ForgotPINButton: View {
 /// do: sheets and full-screen covers are drawn over it.
 struct LockShield: UIViewRepresentable {
     let lock: AppLock
-    /// Passed in, so SwiftUI calls `updateUIView` when it changes.
-    let isShown: Bool
 
     final class Finder: UIView {
         var onScene: ((UIWindowScene) -> Void)?
@@ -72,7 +86,9 @@ struct LockShield: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: Finder, context: Context) { context.coordinator.update() }
+    func updateUIView(_ view: Finder, context: Context) {}
+
+    static func dismantleUIView(_ view: Finder, coordinator: LockWindow) { coordinator.detach() }
 }
 
 /// Tells the lock when the app comes and goes, and shows or removes its window. It listens to UIKit and not to SwiftUI's
@@ -96,6 +112,18 @@ final class LockWindow: NSObject {
         center.addObserver(self, selector: #selector(didEnterBackground), name: UIScene.didEnterBackgroundNotification, object: scene)
         center.addObserver(self, selector: #selector(willEnterForeground), name: UIScene.willEnterForegroundNotification, object: scene)
         center.addObserver(self, selector: #selector(didActivate), name: UIScene.didActivateNotification, object: scene)
+        // Launching: Face ID is refused until the app is in front.
+        if scene.activationState != .foregroundActive { lock.cover() }
+        watch()
+    }
+
+    /// Follows the lock itself. SwiftUI may leave a view that is under a full-screen cover without updates.
+    private func watch() {
+        withObservationTracking {
+            _ = (lock.isLocked, lock.isCovered)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.watch() }
+        }
         update()
     }
 
@@ -122,17 +150,16 @@ final class LockWindow: NSObject {
     func update() {
         guard let scene else { return }
         guard lock.hidesApp else {
-            guard let window else { return }
-            window.isHidden = true
-            self.window = nil
-            previousKey?.makeKey()
+            close()
             return
         }
         if window == nil {
             let new = UIWindow(windowScene: scene)
             // Above alerts, too.
             new.windowLevel = .alert + 1
-            new.rootViewController = UIHostingController(rootView: LockScreen(lock: lock))
+            new.rootViewController = UIHostingController(rootView: LockScreen(lock: lock) { [weak scene] in
+                scene?.activationState == .foregroundActive
+            })
             new.accessibilityViewIsModal = true
             new.isHidden = false
             window = new
@@ -143,6 +170,19 @@ final class LockWindow: NSObject {
             previousKey?.endEditing(true)
             window.makeKey()
         }
+    }
+
+    func detach() {
+        NotificationCenter.default.removeObserver(self)
+        scene = nil
+        close()
+    }
+
+    private func close() {
+        guard let window else { return }
+        window.isHidden = true
+        self.window = nil
+        previousKey?.makeKey()
     }
 }
 #endif
