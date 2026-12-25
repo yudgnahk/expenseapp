@@ -52,6 +52,49 @@ public enum EntryCSV {
         let digits = String(repeating: "0", count: max(0, exponent + 1 - String(money.minor).count)) + String(money.minor)
         return String(digits.dropLast(exponent)) + decimalMark + String(digits.suffix(exponent))
     }
+
+    /// What one exported row is made from.
+    struct Row {
+        let entry: TransactionRecord
+        let money: Money
+        let category: CategoryRecord?
+        /// What the app calls the category, in the user's language.
+        let categoryName: String?
+        let wallet: PaymentMethodRecord?
+        let decimalMark: String
+        private var zone: TimeZone { TimeZone(identifier: entry.timeZone) ?? .gmt }
+
+        func value(of column: Column) -> String {
+            switch column {
+            case .id: entry.id.databaseText
+            case .date: localTime
+            case .type: entry.kind.rawValue
+            case .amount: amount(money, decimalMark: decimalMark)
+            case .currency: entry.currency
+            case .category: guarded(categoryName ?? "")
+            case .categoryKey: category?.systemKey ?? ""
+            case .wallet: guarded(wallet?.name ?? "")
+            case .walletKind: wallet?.kind.rawValue ?? ""
+            case .walletLast4: wallet?.last4 ?? ""
+            case .walletCurrency: wallet?.currency ?? ""
+            case .shop: guarded(entry.merchant ?? "")
+            case .note: guarded(entry.note ?? "")
+            case .source: entry.source.rawValue
+            case .sourceApp: guarded(entry.sourceApp ?? "")
+            case .cardLast4: entry.cardLast4 ?? ""
+            case .needsReview: entry.needsReview ? "yes" : ""
+            // Stored to the millisecond, but the formatter cuts .999 down to .998 without this nudge.
+            case .occurredAt: entry.occurredAt.addingTimeInterval(0.0002).formatted(exactTime(zone))
+            case .timeZone: entry.timeZone
+            }
+        }
+
+        private var localTime: String {
+            let day = calendar(zone).dateComponents([.year, .month, .day, .hour, .minute], from: entry.occurredAt)
+            return String(format: "%04d-%02d-%02d %02d:%02d",
+                          day.year ?? 0, day.month ?? 0, day.day ?? 0, day.hour ?? 0, day.minute ?? 0)
+        }
+    }
 }
 
 extension TransactionStore {
@@ -72,34 +115,9 @@ extension TransactionStore {
                 // Every row was made from a `Money`, so this never skips one.
                 guard let money = t.money else { continue }
                 let category = t.categoryId.flatMap { categories[$0] }
-                let wallet = t.paymentMethodId.flatMap { wallets[$0] }
-                let zone = TimeZone(identifier: t.timeZone) ?? .gmt
-                let day = EntryCSV.calendar(zone).dateComponents([.year, .month, .day, .hour, .minute], from: t.occurredAt)
-                rows.append(EntryCSV.Column.allCases.map { column in
-                    switch column {
-                    case .id: t.id.databaseText
-                    case .date: String(format: "%04d-%02d-%02d %02d:%02d",
-                                       day.year ?? 0, day.month ?? 0, day.day ?? 0, day.hour ?? 0, day.minute ?? 0)
-                    case .type: t.kind.rawValue
-                    case .amount: EntryCSV.amount(money, decimalMark: separator == .semicolon ? "," : ".")
-                    case .currency: t.currency
-                    case .category: EntryCSV.guarded(category.map(categoryName) ?? "")
-                    case .categoryKey: category?.systemKey ?? ""
-                    case .wallet: EntryCSV.guarded(wallet?.name ?? "")
-                    case .walletKind: wallet?.kind.rawValue ?? ""
-                    case .walletLast4: wallet?.last4 ?? ""
-                    case .walletCurrency: wallet?.currency ?? ""
-                    case .shop: EntryCSV.guarded(t.merchant ?? "")
-                    case .note: EntryCSV.guarded(t.note ?? "")
-                    case .source: t.source.rawValue
-                    case .sourceApp: EntryCSV.guarded(t.sourceApp ?? "")
-                    case .cardLast4: t.cardLast4 ?? ""
-                    case .needsReview: t.needsReview ? "yes" : ""
-                    // Stored to the millisecond, but the formatter cuts .999 down to .998 without this nudge.
-                    case .occurredAt: t.occurredAt.addingTimeInterval(0.0002).formatted(EntryCSV.exactTime(zone))
-                    case .timeZone: t.timeZone
-                    }
-                })
+                let row = EntryCSV.Row(entry: t, money: money, category: category, categoryName: category.map(categoryName),
+                                       wallet: t.paymentMethodId.flatMap { wallets[$0] }, decimalMark: separator == .semicolon ? "," : ".")
+                rows.append(EntryCSV.Column.allCases.map(row.value))
             }
             return (CSVText.encode(rows, separator: separator), rows.count - 1)
         }
