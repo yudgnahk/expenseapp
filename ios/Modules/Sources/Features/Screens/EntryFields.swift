@@ -9,6 +9,8 @@ struct EntryFields: View {
     @Binding var isTypingAmount: Bool
     /// The shop, for entries that can have one. Typed entries use the note.
     var showsMerchant = false
+    /// Off where only an expense makes sense.
+    var canChangeKind = true
     /// Suggested for a new wallet, so later payments with this card find it.
     var cardLast4: String?
 
@@ -18,14 +20,16 @@ struct EntryFields: View {
 
     var body: some View {
         Section {
-            Picker(selection: Binding(get: { draft.kind }, set: { draft.setKind($0) })) {
-                Text(l: "entry.expense").tag(TransactionKind.expense)
-                Text(l: "entry.income").tag(TransactionKind.income)
-                if draft.kind == .transfer { Text(l: "entry.transfer").tag(TransactionKind.transfer) }
-            } label: {
-                Text(l: "entry.kind")
+            if canChangeKind {
+                Picker(selection: Binding(get: { draft.kind }, set: { draft.setKind($0) })) {
+                    Text(l: "entry.expense").tag(TransactionKind.expense)
+                    Text(l: "entry.income").tag(TransactionKind.income)
+                    if draft.kind == .transfer { Text(l: "entry.transfer").tag(TransactionKind.transfer) }
+                } label: {
+                    Text(l: "entry.kind")
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
             AmountRow(amount: $draft.amount) {
                 focus = nil
                 isTypingAmount = true

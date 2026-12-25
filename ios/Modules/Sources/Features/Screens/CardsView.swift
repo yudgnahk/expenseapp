@@ -65,11 +65,13 @@ struct AttentionSection: View {
     @Bindable var model: AppModel
 
     var body: some View {
-        if !model.openStatements.isEmpty || !model.unclearNotifications.isEmpty {
+        let bills = model.recurring.filter(\.isPressing)
+        if !model.openStatements.isEmpty || !model.unclearNotifications.isEmpty || !bills.isEmpty {
             Section {
                 ForEach(model.openStatements.prefix(3)) { item in
                     NavigationLink { CardsView(model: model) } label: { CardDueRow(item: item) }
                 }
+                ForEach(bills.prefix(3)) { RecurringLink(model: model, status: $0) }
                 if !model.unclearNotifications.isEmpty {
                     NavigationLink { NotificationInboxView(model: model) } label: {
                         Label { Text(String(format: L("inbox.count"), model.unclearNotifications.count)) } icon: {

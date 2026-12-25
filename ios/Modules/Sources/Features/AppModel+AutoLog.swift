@@ -34,6 +34,7 @@ extension AppModel {
         guard let autoLogger else { return }
         await attempt { try await autoLogger.processPending() }
         await scheduleReminders()
+        await refreshRecurring()
     }
 
     func scheduleReminders() async {
