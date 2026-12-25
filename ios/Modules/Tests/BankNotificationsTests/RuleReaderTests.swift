@@ -57,6 +57,33 @@ import Testing
         #expect(t.note == "Tien dien thang 12")
     }
 
+    /// The shortcut may pass the whole notification as one text instead of its parts.
+    @Test func readsTheWholeNotificationAsOneText() {
+        let n = IncomingNotification(whole: "Timo\nThẻ *5678 chi tiêu 20.000 VND tại PHO SO 8", title: "", subtitle: "", body: "", app: "")
+        #expect(n.app == "Timo")
+        guard case .transaction(let t) = reader.read(n).reading else { Issue.record("not a transaction"); return }
+        #expect(t.money.minor == 20_000)
+        #expect(t.last4 == "5678")
+    }
+
+    @Test func separateFieldsWinOverTheWholeText() {
+        let n = IncomingNotification(whole: "Timo\nTitle\nBody", title: "Title", subtitle: "", body: "Body", app: "HSBC")
+        #expect(n.text == "Title\nBody")
+        #expect(n.app == "HSBC")
+    }
+
+    @Test(arguments: [
+        ("HSBC Vietnam: statement", "HSBC"), ("Tài khoản 1234\nCT tới VCB", ""), ("Chuyển từ VCB tới ACB", ""), ("VIBRANT", ""),
+    ]) func namesTheBankFromTheFirstLineOnly(_ text: String, _ app: String) {
+        #expect(IncomingNotification(whole: text, title: "", subtitle: "", body: "", app: "").app == app)
+    }
+
+    @Test func onlyARunWithNothingInItIsAConnectionTest() {
+        #expect(IncomingNotification(whole: " ", title: "", subtitle: "", body: "", app: "").isConnectionTest)
+        // A real notification whose text the phone hides.
+        #expect(!IncomingNotification(whole: "", title: "", subtitle: "", body: "", app: "HSBC").isConnectionTest)
+    }
+
     @Test func missingYearRollsOverNewYear() throws {
         let december = try #require(CalendarDay(year: 2026, month: 12, day: 28))
         let days = NotificationText("den han 15/01").days(reference: december)

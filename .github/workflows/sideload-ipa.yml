@@ -97,7 +97,7 @@ jobs:
             echo "--- app extensions"
             ls "$APP/PlugIns" 2>/dev/null || echo "none"
             echo "--- Info.plist"
-            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleVersion|CFBundleShortVersionString|AppGroupID|APIBaseURL|MinimumOSVersion' || true
+            plutil -p "$APP/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleIconName|AppURLScheme|CFBundleVersion|CFBundleShortVersionString|AppGroupID|APIBaseURL|MinimumOSVersion' || true
             echo "--- entitlements in the placeholder signature"
             ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)
             if [ -n "$ents" ]; then printf '%s\n' "$ents"; else echo "none"; fi
@@ -113,6 +113,9 @@ jobs:
           grep -rqa 'Spike: Log Apple Pay' "$APP/Metadata.appintents"
           grep -rqa 'LogNotificationIntent' "$APP/Metadata.appintents"
           grep -rqa 'LogApplePayIntent' "$APP/Metadata.appintents"
+          # Shortcuts shows the app's icon on its actions, so a build without one is not worth installing.
+          plutil -p "$APP/Info.plist" | grep 'CFBundleIconName' >/dev/null
+          ls "$APP"/AppIcon*.png
           # Count, not grep -q: an early exit breaks nm's pipe and fails the step.
           test "$(nm "$APP/ExpenseApp" | grep -c 'SpikeLabView' || true)" -gt 0
           ents=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null || true)

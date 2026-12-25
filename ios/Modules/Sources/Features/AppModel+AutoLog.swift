@@ -4,17 +4,6 @@ import Core
 import Foundation
 import Persistence
 
-/// iCloud links that add the ready-made shortcuts. Nil until the owner has made them on an iPhone.
-public struct ShortcutLinks: Sendable {
-    public var notifications: URL?
-    public var applePay: URL?
-
-    public init(notifications: URL? = nil, applePay: URL? = nil) {
-        self.notifications = notifications
-        self.applePay = applePay
-    }
-}
-
 extension AppModel {
     private var cards: CardStore? { autoLogger.map { CardStore(database: $0.database) } }
     private var review: ReviewStore? { autoLogger.map { ReviewStore(database: $0.database) } }
@@ -73,7 +62,9 @@ extension AppModel {
         return try? await review?.transaction(id)
     }
     func split(_ t: TransactionRecord) async { await attempt { try await review?.split(t.id) } }
-    func confirm(_ t: TransactionRecord) async { await attempt { try await review?.confirm(t.id) } }
+    func confirm(_ t: TransactionRecord, merchant: String? = nil) async {
+        await attempt { try await review?.confirm(t.id, merchant: merchant) }
+    }
     func settleDuplicate(_ t: TransactionRecord, isSame: Bool) async {
         await attempt { try await review?.settleDuplicate(t.id, isSame: isSame) }
     }

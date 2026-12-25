@@ -23,4 +23,5 @@ for loc in cat["strings"]["CFBundleDisplayName"]["localizations"].values():
     loc["stringUnit"]["value"] = name
 json.dump(cat, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
-echo "Renamed to '$name' ($bundle). Also set APPLE_BUNDLE_ID=$bundle for the backend and update the App ID in the Apple Developer portal."
+echo "Renamed to '$name' ($bundle). Also set APPLE_BUNDLE_ID=$bundle for the backend and update the App ID in the Apple Developer portal.
+The shared shortcuts carry the old name and bundle id: make their iCloud links again (docs/huong-dan-tu-dong-ghi.md)."

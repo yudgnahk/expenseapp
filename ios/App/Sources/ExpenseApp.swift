@@ -69,7 +69,10 @@ enum AppConfig {
                 $0.scheme == "https" && $0.host() == "www.icloud.com" && $0.path().hasPrefix("/shortcuts/") ? $0 : nil
             }
         }
-        return ShortcutLinks(notifications: link("NotificationShortcutURL"), applePay: link("ApplePayShortcutURL"))
+        return ShortcutLinks(
+            notifications: link("NotificationShortcutURL"), applePay: link("ApplePayShortcutURL"),
+            appName: nonEmpty(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName")) ?? "ExpenseApp",
+            returnURL: nonEmpty(Bundle.main.object(forInfoDictionaryKey: "AppURLScheme")).flatMap { URL(string: $0 + "://shortcut") })
     }
 
     private static func nonEmpty(_ value: Any?) -> String? {

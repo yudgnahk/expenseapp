@@ -24,7 +24,11 @@ enum DuplicateRule {
         }
         for group in nearestFirst {
             // This bank or Apple Pay has already reported that purchase, so this is another one.
-            if group.contains(where: { channel($0) == channel(new) }) { continue }
+            if group.contains(where: { channel($0) == channel(new) }) {
+                // Unless nobody knows which app sent them: then only the user can tell.
+                if channel(new) == "app:" { possible = possible ?? group[0].id }
+                continue
+            }
             let isSame = group.allSatisfy { isSamePurchase($0, new) }
             // Only the arrival times are close: the bank's clock may be in another zone, or it is another purchase.
             guard abs(group[0].occurredAt.timeIntervalSince(new.occurredAt)) <= window else {

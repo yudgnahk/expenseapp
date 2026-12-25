@@ -63,6 +63,11 @@ targets:
         AppGroupID: $(APP_GROUP_ID)
         NotificationShortcutURL: $(NOTIFICATION_SHORTCUT_URL)
         ApplePayShortcutURL: $(APPLE_PAY_SHORTCUT_URL)
+        # Shortcuts opens this address after a test run, to bring the user back.
+        AppURLScheme: $(APP_URL_SCHEME)
+        CFBundleURLTypes:
+          - CFBundleURLName: $(APP_BUNDLE_ID)
+            CFBundleURLSchemes: [$(APP_URL_SCHEME)]
         # Translated in App/Resources/InfoPlist.xcstrings; iOS needs the keys here too.
         NSCameraUsageDescription: The camera is used to photograph receipts.
         NSFaceIDUsageDescription: Face ID can lock the app.

@@ -23,6 +23,7 @@ struct TransactionReviewView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var merged: [TransactionRecord] = []
     @State private var twin: TransactionRecord?
+    @State private var merchant = ""
 
     var body: some View {
         List {
@@ -36,7 +37,14 @@ struct TransactionReviewView: View {
                     Text(l: "review.maybeDuplicate")
                 }
             } else if transaction.needsReview {
-                Section { act("review.correct") { await model.confirm(transaction) } }
+                Section {
+                    if transaction.merchant == nil {
+                        TextField(text: $merchant) { Text(l: "resolve.merchant") }
+                    }
+                    act("review.correct") { await model.confirm(transaction, merchant: merchant) }
+                } footer: {
+                    if transaction.source == .applepay, transaction.merchant == nil { Text(l: "review.noShop") }
+                }
             }
             if !merged.isEmpty {
                 Section {
@@ -75,6 +83,8 @@ struct TransactionReviewView: View {
     }
 
     private func source(of t: TransactionRecord) -> String {
-        t.source == .applepay ? "Apple Pay" : t.sourceApp ?? L("review.typed")
+        if t.source == .applepay { return "Apple Pay" }
+        guard let app = t.sourceApp else { return L("review.typed") }
+        return app.isEmpty ? L("review.unknownApp") : app
     }
 }

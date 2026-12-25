@@ -18,6 +18,20 @@ public struct IncomingNotification: Codable, Sendable, Hashable {
         self.receivedAt = receivedAt
     }
 
+    /// From an action that may get the notification as one text, as separate fields, or both. The fields win: they
+    /// say what is what. In one text the app's name is missing, so it is looked for in the first line.
+    public init(whole: String, title: String, subtitle: String, body: String, app: String, receivedAt: Date = Date()) {
+        self.init(title: title, subtitle: subtitle, body: body, app: app, receivedAt: receivedAt)
+        guard text.isEmpty else { return }
+        let whole = whole.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.init(body: whole, app: app.isEmpty ? BankName.first(in: whole) ?? "" : app, receivedAt: receivedAt)
+    }
+
+    /// Nothing came in at all: the user ran the shortcut by hand to try it.
+    public var isConnectionTest: Bool {
+        text.isEmpty && app.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// Title, subtitle and body on separate lines.
     public var text: String {
         [title, subtitle, body]
