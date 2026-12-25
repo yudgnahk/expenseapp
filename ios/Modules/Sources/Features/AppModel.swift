@@ -12,6 +12,8 @@ import Persistence
 public final class AppModel {
     public private(set) var recent: [TransactionRecord] = []
     public private(set) var categories: [CategoryRecord] = []
+    /// The user's wallets, cards and accounts.
+    public internal(set) var paymentMethods: [PaymentMethodRecord] = []
     public private(set) var monthTotals: [String: Int64] = [:]
     public var primaryCurrency: Currency = .vnd
     public var hasCompletedOnboarding = false
@@ -42,6 +44,7 @@ public final class AppModel {
     public func start() async {
         do {
             categories = try await store.categories()
+            paymentMethods = try await store.paymentMethods()
         } catch {
             lastError = error.localizedDescription
         }

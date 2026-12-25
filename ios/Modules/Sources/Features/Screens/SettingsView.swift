@@ -16,6 +16,7 @@ struct SettingsView: View {
                 } label: {
                     Text(l: "settings.primaryCurrency")
                 }
+                NavigationLink { WalletsView(model: model) } label: { Text(l: "wallet.title") }
             }
             Section {
                 NavigationLink { AutoLogSetupView(model: model) } label: { Text(l: "autolog.title") }
