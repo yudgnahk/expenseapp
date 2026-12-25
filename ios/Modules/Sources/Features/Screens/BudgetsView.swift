@@ -220,9 +220,9 @@ struct BudgetEditor: View {
     private func close(after work: @escaping () async -> Bool) {
         isSaving = true
         Task {
+            // Stays "saving" once saved: a second tap while the sheet closes must do nothing.
             failed = !(await work())
-            isSaving = false
-            if !failed { dismiss() }
+            if failed { isSaving = false } else { dismiss() }
         }
     }
 }

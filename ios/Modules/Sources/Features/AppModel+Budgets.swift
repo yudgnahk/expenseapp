@@ -29,22 +29,16 @@ extension AppModel {
 
     /// False when it was not saved.
     func setBudget(categoryId: UUID?, money: Money, rollsOver: Bool) async -> Bool {
-        do {
+        await saved {
             try await store.setBudget(categoryId: categoryId, money: money, rollsOver: rollsOver)
             return true
-        } catch {
-            lastError = error.localizedDescription
-            return false
         }
     }
 
     func deleteBudget(_ id: BudgetStatus.ID) async -> Bool {
-        do {
+        await saved {
             try await store.deleteBudget(id)
             return true
-        } catch {
-            lastError = error.localizedDescription
-            return false
         }
     }
 
