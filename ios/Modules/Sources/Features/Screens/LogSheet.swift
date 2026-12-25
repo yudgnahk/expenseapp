@@ -17,9 +17,12 @@ struct LogSheet: View {
     }
 
     @Bindable var model: AppModel
+    /// Opened from Siri, Back Tap or Spotlight to speak: listens right away.
+    var startsWithVoice = false
     @Environment(\.dismiss) private var dismiss
     @State private var mode: Mode = .text
     @State private var text = ""
+    @State private var voice = VoiceLog()
     @State private var needsReview = false
     @State private var draft = TransactionDraft(currency: .vnd)
     @State private var isTypingAmount = true
@@ -47,8 +50,8 @@ struct LogSheet: View {
                         Text(l: "overview.needsReview").font(.footnote).foregroundStyle(.secondary)
                     }
                 case .voice:
-                    // TODO(week 4): SpeechAnalyzer on device, then the same text path.
-                    Text(l: "log.comingSoon").foregroundStyle(.secondary)
+                    if notSaved { Text(l: "common.notSaved").foregroundStyle(.red) }
+                    VoiceLogView(model: model, log: voice, startsAtOnce: startsWithVoice)
                 case .photo:
                     // TODO(week 4): PhotosPicker + Vision OCR on device; images go to the server only if OCR is poor.
                     Text(l: "log.comingSoon").foregroundStyle(.secondary)
@@ -61,11 +64,11 @@ struct LogSheet: View {
             .onAppear {
                 guard !hasOpened else { return }
                 hasOpened = true
-                mode = lastMode
+                mode = startsWithVoice ? .voice : lastMode
                 draft = model.newDraft()
             }
             // A swipe down must not throw away what was typed; Cancel does.
-            .interactiveDismissDisabled(!text.isEmpty || draft.amount.money != nil)
+            .interactiveDismissDisabled(!text.isEmpty || !voice.text.isEmpty || draft.amount.money != nil)
             .navigationTitle(Text(l: "log.title"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -86,7 +89,8 @@ struct LogSheet: View {
         switch mode {
         case .text: !text.isEmpty
         case .manual: draft.amount.money != nil
-        case .voice, .photo: false
+        case .voice: voice.state == .idle && voice.items(in: model.primaryCurrency) != nil
+        case .photo: false
         }
     }
 
@@ -95,8 +99,9 @@ struct LogSheet: View {
         isSaving = true
         Task {
             // Stays "saving" once saved: a second tap while the sheet closes must not add the entry again.
-            if mode == .manual {
-                notSaved = !(await model.add(draft))
+            if mode == .manual || mode == .voice {
+                let spoken = voice.items(in: model.primaryCurrency) ?? []
+                notSaved = mode == .manual ? !(await model.add(draft)) : !(await model.add(spoken))
                 if notSaved { isSaving = false } else { dismiss() }
                 return
             }

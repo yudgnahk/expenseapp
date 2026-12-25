@@ -1,0 +1,57 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Log spending in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Log spending in ${applicationName}",
+              "Log an expense in ${applicationName}",
+              "Add an expense to ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ghi chi tiêu trong ${applicationName}",
+              "Ghi chi tiêu vào ${applicationName}",
+              "Ghi chi tiêu bằng ${applicationName}",
+              "Ghi khoản chi vào ${applicationName}",
+              "Thêm khoản chi vào ${applicationName}",
+              "Ghi vào ${applicationName}",
+              "${applicationName} ghi chi tiêu"
+            ]
+          }
+        }
+      }
+    },
+    "Open voice logging in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Open voice logging in ${applicationName}"
+            ]
+          }
+        },
+        "vi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Nói khoản chi trong ${applicationName}",
+              "Mở ghi bằng giọng nói trong ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

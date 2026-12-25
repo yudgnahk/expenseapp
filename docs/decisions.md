@@ -21,6 +21,8 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | Setup is a guided flow in the app: Apple Pay first, then bank notifications, each ending with one test run. One shortcut serves all banks; the app works out bank, card and category | Owner asked for step-by-step instructions. iOS makes the user add, switch on and allow by hand, so the flow cuts everything else. |
 | 2026-12-25 | A run with every box empty is a connection test and logs nothing; an Apple Pay run without an amount asks the user | Nothing is dropped silently. |
 | 2026-12-25 | A category given to a shop is remembered on the phone (`merchant_rules`) and used for its later entries and its saved ones without a category. The edit screen has a switch for it, on by default | Auto-logged entries arrive without a category. Entries the user sorted by hand are never changed. |
+| 2026-12-25 | Speech becomes text on the phone only (`DictationTranscriber`, iOS 26+). Where that is not possible the voice screen says so; it never falls back to a server | Same rule as for notifications: nothing leaves the phone without the owner's yes. Vietnamese is on Apple's on-device dictation list; `SpeechTranscriber` does not have it. |
+| 2026-12-25 | Siri asks for the expense in a second turn, and an unclear amount is asked again, never guessed | Siri phrases can't hold free text. "Ba hai nghìn" can be 32 or 3 and 2 thousand. |
 
 ## Open risks
 
@@ -29,3 +31,5 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 - What text a String parameter receives from the whole Notification variable: not documented. The four separate boxes stay as the fallback.
 - Whether "Always Allow" sticks for a ready-made shortcut (one developer reported that it did not, iOS 18).
 - Whether a shared iCloud link keeps the automation and this app's action after someone else adds it. Test on two iPhones.
+- Whether Vietnamese speech works on the owner's iPhone, how well it hears amounts, and whether Siri knows the app's name in Vietnamese. Test on the iPhone.
+- What Siri itself hears may be handled by Apple, by Siri's own rules; the app can't change or check that. The voice screen in the app does not use Siri.

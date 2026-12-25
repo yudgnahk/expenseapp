@@ -68,10 +68,14 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: $(APP_BUNDLE_ID)
             CFBundleURLSchemes: [$(APP_URL_SCHEME)]
+        # Other names Siri accepts for the app: "ExpenseApp" is hard to say in Vietnamese.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Sổ chi tiêu
+          - INAlternativeAppName: So chi tieu
         # Translated in App/Resources/InfoPlist.xcstrings; iOS needs the keys here too.
         NSCameraUsageDescription: The camera is used to photograph receipts.
         NSFaceIDUsageDescription: Face ID can lock the app.
-        NSMicrophoneUsageDescription: The microphone is used only while you hold the voice log button.
+        NSMicrophoneUsageDescription: The microphone is used only while you log spending by voice.
         NSPhotoLibraryUsageDescription: Pick a receipt or a payment screenshot to log it.
         NSSpeechRecognitionUsageDescription: Speech is turned into text on your iPhone so you can log spending by voice.
     entitlements:

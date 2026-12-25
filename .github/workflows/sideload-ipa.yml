@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "macOS runner. Apple silicon runners often wait a long time; the Intel one is usually free."
+        description: "macOS runner. Any of them can wait a long time for a machine; try another one then."
         type: choice
         options: [macos-15-intel, macos-26, macos-15]
-        default: macos-15-intel
+        default: macos-15
   push:
     # Runs on these branches too, because workflow_dispatch only shows up once the
     # file is on main.
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -113,6 +113,9 @@ jobs:
           grep -rqa 'Spike: Log Apple Pay' "$APP/Metadata.appintents"
           grep -rqa 'LogNotificationIntent' "$APP/Metadata.appintents"
           grep -rqa 'LogApplePayIntent' "$APP/Metadata.appintents"
+          grep -rqa 'SpeakExpenseIntent' "$APP/Metadata.appintents"
+          # Siri knows the Vietnamese phrases only from this file.
+          plutil -p "$APP/vi.lproj/AppShortcuts.strings" | tee -a "$GITHUB_STEP_SUMMARY" | grep 'Ghi chi tiêu' >/dev/null
           # Shortcuts shows the app's icon on its actions, so a build without one is not worth installing.
           plutil -p "$APP/Info.plist" | grep 'CFBundleIconName' >/dev/null
           ls "$APP"/AppIcon*.png
