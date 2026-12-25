@@ -24,6 +24,9 @@ public struct Currency: Hashable, Sendable, Codable, CustomStringConvertible {
         "USD": 2, "NZD": 2, "AUD": 2, "EUR": 2, "GBP": 2, "SGD": 2, "THB": 2, "CNY": 2,
     ]
 
+    /// Every currency the app supports, by code.
+    public static let supported: [Currency] = exponents.keys.sorted().compactMap { Currency(code: $0) }
+
     public init(from decoder: Decoder) throws {
         let code = try decoder.singleValueContainer().decode(String.self)
         guard let c = Currency(code: code) else {
