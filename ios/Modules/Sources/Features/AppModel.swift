@@ -16,8 +16,15 @@ public final class AppModel {
     /// The user's wallets, cards and accounts.
     public internal(set) var paymentMethods: [PaymentMethodRecord] = []
     public private(set) var monthTotals: [String: Int64] = [:]
-    public var primaryCurrency: Currency = .vnd
-    public var hasCompletedOnboarding = false
+    public var primaryCurrency = AppPreferences.primaryCurrency {
+        didSet {
+            AppPreferences.primaryCurrency = primaryCurrency
+            updateWidgets()
+        }
+    }
+    public var hasCompletedOnboarding = AppPreferences.hasCompletedOnboarding {
+        didSet { AppPreferences.hasCompletedOnboarding = hasCompletedOnboarding }
+    }
     /// Suggestions waiting for the user to confirm, shown in ConfirmView.
     public var pendingSuggestions: [TransactionRecord] = []
     public var lastError: String?
@@ -57,6 +64,8 @@ public final class AppModel {
         do {
             categories = try await store.categories()
             paymentMethods = try await store.paymentMethods()
+            // Now, not with the first live update: a form opened from a widget starts with the last wallet used.
+            recent = try await store.recent()
         } catch {
             lastError = error.localizedDescription
         }

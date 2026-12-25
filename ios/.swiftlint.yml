@@ -1,7 +1,9 @@
 included:
+  - App/Shared
   - App/Sources
   - Modules/Sources
   - Modules/Tests
+  - Widgets/Sources
 excluded:
   - Modules/.build
 disabled_rules:

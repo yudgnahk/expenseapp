@@ -1,5 +1,6 @@
 import AppIntents
 import Core
+import Features
 import Foundation
 import OnDeviceParser
 import Persistence
@@ -19,7 +20,10 @@ struct QuickLogIntent: AppIntent {
         }
         let database = try AppDatabase.makeShared(appGroupID: AppConfig.appGroupID)
         let records = items.map { TransactionRecord(money: $0.money, note: $0.description, source: .text) }
-        try await TransactionStore(database: database).add(records)
+        let store = TransactionStore(database: database)
+        try await store.add(records)
+        // iOS may stop the app right after this action.
+        await WidgetUpdater.shared.update(from: store)
         let message = String(format: String(localized: "intent.quickLog.saved"), records.count)
         return .result(dialog: IntentDialog(stringLiteral: message))
     }

@@ -28,6 +28,9 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | Debug builds no longer erase the database when its schema is unknown (`eraseDatabaseOnSchemaChange`) | The owner uses Debug builds with real entries. Installing an older branch would have erased them. |
 | 2026-12-25 | A recurring cost never becomes an entry by itself. An entry pays for a due day, found by the same amount, the item's name and a date nearby, or picked by the user | Logging it on the due day and again from the bank's report would count it twice, and an unpaid bill would look paid. |
 | 2026-12-25 | A bank report within 3 days of a bill the user marked paid is joined to it when it names the item, and otherwise asks | Same rule as other duplicates: join on good evidence, undo possible, ask when unsure. |
+| 2026-12-25 | Widgets read a small file the app leaves for them (`WidgetData`), never the database. The database does not move, and the sideload build checks that | A move could lose entries, and a widget that opens the database can block the app. |
+| 2026-12-25 | The file goes through the App Group and, as a second way, the Keychain. The "+" buttons need neither | Nobody documents what Sideloadly leaves with a free Apple ID. |
+| 2026-12-25 | Widgets hide amounts while the app lock is on, unless the user turns them on for that case. Hidden amounts are not written for the widgets at all | A Lock Screen is read by anyone who picks up the phone. Proposed; the owner has not confirmed it yet. |
 
 ## Open risks
 
@@ -37,3 +40,5 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 - Whether "Always Allow" sticks for a ready-made shortcut (one developer reported that it did not, iOS 18).
 - Whether a shared iCloud link keeps the automation and this app's action after someone else adds it. Test on two iPhones.
 - Whether the Keychain works in a build signed by Sideloadly with a free Apple ID. Turning the lock on reads the PIN back first, so a failure shows as "could not be saved" and never locks the user out.
+- Whether a widget extension runs, and gets the App Group, in a build signed by Sideloadly with a free Apple ID. Apple lists App Groups for free accounts; users of other apps report both that it works and that iOS stops the extension. Only an iPhone can tell. If it fails, "Remove App Extensions" in Sideloadly installs the app without widgets.
+- Moving from the sideload build to one with an App Group (a paid account) moves the database. Entries must be copied over first; nothing does that yet.

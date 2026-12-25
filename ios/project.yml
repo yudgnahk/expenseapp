@@ -29,6 +29,7 @@ targets:
     platform: iOS
     sources:
       - path: App/Sources
+      - path: App/Shared
       - path: App/Resources
     dependencies:
       - package: Modules
@@ -45,6 +46,9 @@ targets:
         product: APIClient
       - package: Modules
         product: Features
+      - package: Modules
+        product: WidgetData
+      - target: ExpenseWidgets
       # Week 1 spikes: only used behind #if DEBUG. Remove with the Spikes module.
       - package: Modules
         product: Spikes
@@ -61,6 +65,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         APIBaseURL: $(API_BASE_URL)
         AppGroupID: $(APP_GROUP_ID)
+        WidgetGroupID: $(WIDGET_GROUP_ID)
         NotificationShortcutURL: $(NOTIFICATION_SHORTCUT_URL)
         ApplePayShortcutURL: $(APPLE_PAY_SHORTCUT_URL)
         # Shortcuts opens this address after a test run, to bring the user back.
@@ -84,6 +89,43 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+
+  # Home Screen, Lock Screen and Control Center. Reads what the app leaves for it (WidgetData), never the database.
+  ExpenseWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets/Sources
+      - path: Widgets/Resources
+      - path: App/Shared
+    dependencies:
+      - package: Modules
+        product: Core
+      - package: Modules
+        product: WidgetData
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, vi]
+        AppURLScheme: $(APP_URL_SCHEME)
+        WidgetGroupID: $(WIDGET_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/ExpenseWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(WIDGET_GROUP_ID)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic

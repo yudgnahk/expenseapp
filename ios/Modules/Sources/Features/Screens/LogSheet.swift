@@ -1,5 +1,6 @@
 import Persistence
 import SwiftUI
+import WidgetData
 
 /// The four ways to log: type, speak, photo (receipt or screenshot), or a manual form.
 struct LogSheet: View {
@@ -25,7 +26,8 @@ struct LogSheet: View {
     @State private var isTypingAmount = true
     @State private var notSaved = false
     @State private var isSaving = false
-    @State private var hasOpened = false
+    /// When the sheet opened, which is also the date its empty entry got.
+    @State private var openedAt: Date?
     /// The sheet opens the way the user last logged.
     @AppStorage("log.lastMode") private var lastMode: Mode = .text
 
@@ -59,11 +61,13 @@ struct LogSheet: View {
             }
             .amountKeypad($draft.amount, isShown: mode == .manual && isTypingAmount) { isTypingAmount = false }
             .onAppear {
-                guard !hasOpened else { return }
-                hasOpened = true
+                guard openedAt == nil else { return }
                 mode = lastMode
                 draft = model.newDraft()
+                openedAt = draft.occurredAt
+                takeLink()
             }
+            .onChange(of: LinkInbox.shared.pending) { takeLink() }
             // A swipe down must not throw away what was typed; Cancel does.
             .interactiveDismissDisabled(!text.isEmpty || draft.amount.money != nil)
             .navigationTitle(Text(l: "log.title"))
@@ -88,6 +92,21 @@ struct LogSheet: View {
         case .manual: draft.amount.money != nil
         case .voice, .photo: false
         }
+    }
+
+    /// From a widget: straight to the keypad, with the category chosen. What was already typed here is kept.
+    private func takeLink() {
+        guard let link = LinkInbox.shared.take(), text.isEmpty, draft.amount.money == nil else { return }
+        // The empty sheet may have been open since yesterday. A date the user picked stays.
+        if draft.occurredAt == openedAt {
+            draft.occurredAt = Date()
+            openedAt = draft.occurredAt
+        }
+        guard let category = model.category(for: link.categoryId), category.kind == .expense else { return }
+        mode = .manual
+        isTypingAmount = true
+        draft.setKind(.expense)
+        draft.categoryId = category.id
     }
 
     private func save() {

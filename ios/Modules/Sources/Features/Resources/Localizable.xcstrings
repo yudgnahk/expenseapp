@@ -5747,6 +5747,40 @@
         }
       }
     },
+    "settings.widgetAmounts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show amounts on widgets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện số tiền trên widget"
+          }
+        }
+      }
+    },
+    "settings.widgetAmounts.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone who sees your Lock Screen can read a widget there. While the app lock is on, amounts stay hidden unless you turn this on."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ai nhìn thấy màn hình khóa cũng đọc được widget ở đó. Khi khóa ứng dụng đang bật, số tiền được ẩn, trừ khi bạn bật mục này."
+          }
+        }
+      }
+    },
     "tab.history": {
       "extractionState": "manual",
       "localizations": {

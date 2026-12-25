@@ -21,6 +21,7 @@ struct ExpenseApp: App {
             fatalError("Could not open the database: \(error)")
         }
         self.database = database
+        WidgetUpdater.shared.start(TransactionStore(database: database))
         let api = AppConfig.apiBaseURL.map { APIClient(baseURL: $0) }
         _model = State(initialValue: AppModel(
             store: TransactionStore(database: database), api: api, autoLogger: AutoLogger(database: database),

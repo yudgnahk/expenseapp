@@ -6,7 +6,8 @@ import Foundation
 import Persistence
 
 // Shortcuts automations run these in the background, often on a locked phone. They return nothing:
-// a result would be shown, or could start another automation. Setup: docs/huong-dan-tu-dong-ghi.md.
+// a result would be shown, or could start another automation. They update the widgets before they end, because iOS may
+// stop the app right after. Setup: docs/huong-dan-tu-dong-ghi.md.
 
 /// Runs from the "Notification" automation for the user's bank, wallet and shopping apps.
 ///
@@ -58,6 +59,7 @@ struct LogNotificationIntent: AppIntent {
         if logged?.statementId != nil || logged?.transactionId != nil {
             try? await CardReminderScheduler.refresh(database: database)
         }
+        await WidgetUpdater.shared.update(from: TransactionStore(database: database))
         return .result()
     }
 }
@@ -93,6 +95,7 @@ struct LogApplePayIntent: AppIntent {
             ShortcutConnection.applePay.markRun()
             try? await CardReminderScheduler.refresh(database: database)
         }
+        await WidgetUpdater.shared.update(from: TransactionStore(database: database))
         return .result()
     }
 }

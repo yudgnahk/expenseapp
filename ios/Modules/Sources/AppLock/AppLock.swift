@@ -77,6 +77,9 @@ public final class AppLock {
         static let isOn = "lock.isOn", biometrics = "lock.biometrics", delay = "lock.delay"
     }
 
+    /// For code with no screens, such as a Shortcuts action that updates the widgets.
+    public nonisolated static func isOn(in defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: Key.isOn) }
+
     public init(secrets: any SecretStore, owner: any OwnerCheck, defaults: UserDefaults = .standard,
                 hash: @escaping @Sendable (_ pin: String, _ salt: Data, _ rounds: Int) -> Data) {
         self.secrets = secrets

@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "Persistence", targets: ["Persistence"]),
         .library(name: "APIClient", targets: ["APIClient"]),
         .library(name: "Features", targets: ["Features"]),
+        .library(name: "WidgetData", targets: ["WidgetData"]),
         // Week 1 spikes (docs/spikes/week1.md). Debug-only screens; delete after the 1.0 scope is set.
         .library(name: "Spikes", targets: ["Spikes"]),
     ],
@@ -29,10 +30,12 @@ let package = Package(
         .target(name: "OnDeviceParser", dependencies: ["Core"]),
         // Turns bank notifications into statements, transactions and repayments, on device.
         .target(name: "BankNotifications", dependencies: ["Core", "OnDeviceParser"]),
+        // What the app hands to its widgets, and how. The widget extension links only this and Core.
+        .target(name: "WidgetData", dependencies: ["Core"]),
         // GRDB database: records, migrations, stores. Schema is the source of truth.
         .target(
             name: "Persistence",
-            dependencies: ["Core", .product(name: "GRDB", package: "GRDB.swift")]
+            dependencies: ["Core", "WidgetData", .product(name: "GRDB", package: "GRDB.swift")]
         ),
         // Logs from notifications and Apple Pay: inbox, duplicate merging, card statements, reminders.
         .target(
@@ -48,7 +51,7 @@ let package = Package(
         // SwiftUI screens.
         .target(
             name: "Features",
-            dependencies: ["APIClient", "AppLock", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence"],
+            dependencies: ["APIClient", "AppLock", "AutoLog", "BankNotifications", "Core", "OnDeviceParser", "Persistence", "WidgetData"],
             resources: [.process("Resources")]
         ),
         .target(name: "Spikes", dependencies: ["Core", "OnDeviceParser", "Persistence"]),
@@ -62,8 +65,9 @@ let package = Package(
         ),
         .testTarget(
             name: "PersistenceTests",
-            dependencies: ["Core", "Persistence", .product(name: "GRDB", package: "GRDB.swift")]
+            dependencies: ["Core", "Persistence", "WidgetData", .product(name: "GRDB", package: "GRDB.swift")]
         ),
+        .testTarget(name: "WidgetDataTests", dependencies: ["Core", "WidgetData"]),
         .testTarget(name: "SpikesTests", dependencies: ["Core", "Spikes", "Persistence"]),
     ],
     swiftLanguageModes: [.v6]

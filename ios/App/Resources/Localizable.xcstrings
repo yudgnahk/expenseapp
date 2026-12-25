@@ -239,6 +239,23 @@
         }
       }
     },
+    "intent.openLog.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the log form"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở màn ghi chi tiêu"
+          }
+        }
+      }
+    },
     "intent.quickLog.openApp": {
       "extractionState": "manual",
       "localizations": {

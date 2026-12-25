@@ -8,6 +8,8 @@ ios/Config/Local.xcconfig
 ios/*.xcodeproj
 ios/App/Info.plist
 ios/App/*.entitlements
+ios/Widgets/Info.plist
+ios/Widgets/*.entitlements
 xcuserdata/
 DerivedData/
 *.xcresult
