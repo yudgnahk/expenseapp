@@ -165,7 +165,7 @@ public struct AutoLogger: Sendable {
         func isNear(_ column: String, _ date: Date) -> SQLExpression {
             (date.addingTimeInterval(-DuplicateRule.window)...date.addingTimeInterval(DuplicateRule.window)).contains(Column(column))
         }
-        let near = try TransactionRecord
+        var near = try TransactionRecord
             .filter(Column("deleted_at") == nil && Column("merged_into_id") == nil && Column("kind") == new.kind.rawValue
                 && Column("amount_minor") == new.amountMinor && Column("currency") == new.currency
                 && (isNear("occurred_at", new.occurredAt) || isNear("created_at", new.createdAt)))
@@ -173,7 +173,15 @@ public struct AutoLogger: Sendable {
         let groups = try near.map { row in
             [row] + (try TransactionRecord.filter(Column("merged_into_id") == row.id.databaseText).fetchAll(db))
         }
-        switch DuplicateRule.verdict(for: new, known: groups) {
+        var verdict = DuplicateRule.verdict(for: new, known: groups)
+        if case .merge = verdict {
+            // Joined to another report already.
+        } else if let paid = try RecurringStore.paidByHand(new, db) {
+            // The user marked a bill paid, and this is the bank's report of it.
+            near.append(paid.entry)
+            verdict = paid.isAlike ? .merge(into: paid.entry.id) : .possible(of: paid.entry.id)
+        }
+        switch verdict {
         case .separate:
             break
         case .possible(let id):

@@ -24,6 +24,8 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-25 | A budget is monthly, in one currency, for one category or for all spending. Changing it applies from this month on; earlier months keep their amount | Past months, and what they left over, must not change when the amount does. |
 | 2026-12-25 | A budget can add what the month before left over. Spending too much does not make the next month smaller | Easier to understand. It is a switch per budget, off by default. |
 | 2026-12-25 | Debug builds no longer erase the database when its schema is unknown (`eraseDatabaseOnSchemaChange`) | The owner uses Debug builds with real entries. Installing an older branch would have erased them. |
+| 2026-12-25 | A recurring cost never becomes an entry by itself. An entry pays for a due day, found by the same amount, the item's name and a date nearby, or picked by the user | Logging it on the due day and again from the bank's report would count it twice, and an unpaid bill would look paid. |
+| 2026-12-25 | A bank report within 3 days of a bill the user marked paid is joined to it when it names the item, and otherwise asks | Same rule as other duplicates: join on good evidence, undo possible, ask when unsure. |
 
 ## Open risks
 

@@ -192,6 +192,42 @@ extension AppDatabase {
                 """)
         }
 
+        migrator.registerMigration("v4-recurring") { db in
+            // A cost that comes back, such as rent. It never becomes an entry by itself.
+            try db.create(table: "recurring_items") { t in
+                t.primaryKey("id", .text)
+                t.column("name", .text).notNull()
+                t.column("amount_minor", .integer).notNull()
+                t.column("currency", .text).notNull()
+                t.column("category_id", .text).references("categories", onDelete: .setNull)
+                t.column("payment_method_id", .text).references("payment_methods", onDelete: .setNull)
+                // week, month or year
+                t.column("unit", .text).notNull()
+                t.column("every", .integer).notNull().defaults(to: 1)
+                // The first day it is due, yyyy-MM-dd. Every later one is counted from here.
+                t.column("start_day", .text).notNull()
+                // Null: no reminder.
+                t.column("remind_days_before", .integer)
+                addSyncColumns(t)
+                t.check(sql: "amount_minor > 0 AND every > 0")
+            }
+            // What the user or the app has settled about one due day. No row: still open.
+            try db.create(table: "recurring_payments") { t in
+                t.primaryKey("id", .text)
+                t.column("item_id", .text).notNull().references("recurring_items", onDelete: .cascade)
+                t.column("due_day", .text).notNull()
+                // paid, skipped, or unmatched
+                t.column("state", .text).notNull()
+                t.column("transaction_id", .text).references("transactions", onDelete: .setNull)
+                addSyncColumns(t)
+            }
+            try db.create(indexOn: "recurring_payments", columns: ["item_id", "due_day"], options: .unique,
+                          condition: Column("deleted_at") == nil)
+            // One entry pays for one due day.
+            try db.create(indexOn: "recurring_payments", columns: ["transaction_id"], options: .unique,
+                          condition: Column("deleted_at") == nil && Column("transaction_id") != nil)
+        }
+
         return migrator
     }
 
