@@ -54,6 +54,13 @@ struct ShortcutGuideView: View {
         .task(id: testStarted) { await waitForRun() }
     }
 
+    func at(_ n: Int, done: Bool) -> some View {
+        var copy = self
+        copy._page = State(initialValue: Page(rawValue: n) ?? .add)
+        copy._isConnected = State(initialValue: done)
+        return copy
+    }
+
     private var progress: some View {
         HStack(spacing: 6) {
             ForEach(Page.allCases, id: \.self) { step in

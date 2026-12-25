@@ -18,6 +18,10 @@ public struct RootView: View {
     }
 
     public var body: some View {
+        if let shot = ProcessInfo.processInfo.environment["SHOT"] { ShotView(model: model, shot: shot) } else { realBody }
+    }
+
+    private var realBody: some View {
         TabView {
             NavigationStack { OverviewView(model: model, showingLog: $showingLog) }
                 .tabItem { Label { Text(l: "tab.overview") } icon: { Image(systemName: "house") } }
@@ -45,4 +49,18 @@ public struct RootView: View {
 
 #Preview {
     RootView(model: .preview())
+}
+
+private struct ShotView: View {
+    let model: AppModel
+    let shot: String
+    var body: some View {
+        let p = shot.split(separator: "-")
+        if p[0] == "hub" {
+            NavigationStack { AutoLogSetupView(model: model) }
+        } else {
+            let v = ShortcutGuideView(model: model, kind: p[0] == "ap" ? .applePay : .notifications)
+            v.at(Int(p[1]) ?? 0, done: p.count > 2)
+        }
+    }
 }

@@ -1,0 +1,40 @@
+name: shots
+on: {push: {branches: [sideload/card-reminders-arm]}}
+permissions: {contents: read}
+jobs:
+  shots:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults: {run: {working-directory: ios}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: {xcode-version: "26"}
+      - run: brew install xcodegen
+      - run: scripts/sim-destination.sh >> "$GITHUB_OUTPUT"
+        id: sim
+      - run: xcodegen generate
+      - run: |
+          xcodebuild build -quiet -project ExpenseApp.xcodeproj -scheme ExpenseApp -configuration Debug -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO APP_GROUP_ID="" API_BASE_URL="" $EXTRA
+        env:
+          EXTRA: ""
+      - run: |
+          S=${{ steps.sim.outputs.id }}
+          APP=$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/ExpenseApp.app
+          xcrun simctl boot $S || true
+          xcrun simctl bootstatus $S
+          shoot() { # name lang
+            SIMCTL_CHILD_SHOT=$1 xcrun simctl launch --terminate-running-process $S com.example.expenseapp -AppleLanguages "($2)" -AppleLocale $2
+            sleep ${3:-6}
+            xcrun simctl io $S screenshot /tmp/s.png >/dev/null 2>&1
+            sips -s format jpeg -s formatOptions 55 -Z 1000 /tmp/s.png --out /tmp/s.jpg >/dev/null
+            echo "SHOTBEGIN $1-$2"; base64 -i /tmp/s.jpg | fold -w 1000 | sed 's/^/B64 /'; echo "SHOTEND"
+          }
+          xcrun simctl install $S "$APP"
+          shoot hub vi 20; shoot ap-0 vi; shoot ap-1 vi; shoot ap-2 vi; shoot ap-2-done vi; shoot bank-0 vi; shoot bank-1 vi; shoot bank-2-done vi; shoot bank-0 en; shoot hub en
+          plutil -replace ApplePayShortcutURL -string https://www.icloud.com/shortcuts/abc "$APP/Info.plist"
+          xcrun simctl uninstall $S com.example.expenseapp; xcrun simctl install $S "$APP"
+          shoot ap-0 vi 10 | sed 's/ap-0/link-ap-0/'
+          xcrun simctl terminate $S com.example.expenseapp; xcrun simctl launch $S com.apple.springboard || true
+          sleep 3; xcrun simctl io $S screenshot /tmp/s.png; sips -s format jpeg -s formatOptions 55 -Z 1000 /tmp/s.png --out /tmp/s.jpg >/dev/null
+          echo "SHOTBEGIN home"; base64 -i /tmp/s.jpg | fold -w 1000 | sed 's/^/B64 /'; echo SHOTEND
