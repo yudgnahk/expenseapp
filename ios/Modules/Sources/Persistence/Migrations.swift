@@ -6,11 +6,9 @@ import GRDB
 /// Never edit a migration that has shipped; add a new one.
 extension AppDatabase {
     static var migrator: DatabaseMigrator {
+        // Never set `eraseDatabaseOnSchemaChange`, not even in Debug: the owner's own build is a Debug build,
+        // and installing one without the newest migration would erase every entry.
         var migrator = DatabaseMigrator()
-        #if DEBUG
-        // Speeds up development: a changed migration wipes the local database.
-        migrator.eraseDatabaseOnSchemaChange = true
-        #endif
 
         migrator.registerMigration("v1") { db in
             func syncColumns(_ t: TableDefinition) {
@@ -171,6 +169,36 @@ extension AppDatabase {
             }
         }
 
+        migrator.registerMigration("v3-budgets") { db in
+            try db.create(table: "budgets") { t in
+                t.primaryKey("id", .text)
+                // Null: a limit for all spending. Not "set null" on delete, which would turn a category's
+                // budget into that one.
+                t.column("category_id", .text).references("categories", onDelete: .cascade)
+                t.column("currency", .text).notNull()
+                // The first month with this amount, yyyy-MM. A later change adds a row, so what earlier months
+                // left over stays the same.
+                t.column("from_month", .text).notNull()
+                t.column("amount_minor", .integer).notNull()
+                // What the month before left over is added.
+                t.column("rolls_over", .boolean).notNull().defaults(to: false)
+                addSyncColumns(t)
+                t.check(sql: "amount_minor > 0")
+            }
+            // An expression, because SQLite never sees two nulls as equal.
+            try db.execute(sql: """
+                CREATE UNIQUE INDEX budgets_one_per_month ON budgets (ifnull(category_id, ''), currency, from_month)
+                WHERE deleted_at IS NULL
+                """)
+        }
+
         return migrator
+    }
+
+    private static func addSyncColumns(_ t: TableDefinition) {
+        t.column("created_at", .datetime).notNull()
+        t.column("updated_at", .datetime).notNull()
+        t.column("deleted_at", .datetime)
+        t.column("version", .integer).notNull().defaults(to: 1)
     }
 }
