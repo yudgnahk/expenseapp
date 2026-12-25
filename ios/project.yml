@@ -82,7 +82,7 @@ targets:
     entitlements:
       path: App/ExpenseApp.entitlements
       properties:
-        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+        com.apple.security.application-groups: [$(WIDGET_GROUP_ID)]
         com.apple.developer.applesignin: [Default]
         com.apple.developer.devicecheck.appattest-environment: $(APP_ATTEST_ENVIRONMENT)
     settings:
@@ -131,6 +131,16 @@ targets:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: NO
 
+  WidgetUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{target: ExpenseApp}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.expenseapp.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   ExpenseApp:
     build:
@@ -140,5 +150,6 @@ schemes:
       config: Debug
     test:
       config: Debug
+      targets: [WidgetUITests]
     archive:
       config: Release
