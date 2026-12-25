@@ -138,9 +138,11 @@ public struct RuleReader: Sendable {
     private func movement(_ text: NotificationText, _ moved: [NotificationText.Amount], isSigned: Bool, namesAccount: Bool,
                           _ notification: IncomingNotification) -> NotificationReadResult {
         let merchant = text.capture(Vocabulary.merchant)
+        // A bank may write one amount in the title and again in the body.
+        let hasOneAmount = Set(moved.map(\.money)).count == 1
         if merchant == nil, text.has(Vocabulary.cardPayment), text.has(Vocabulary.creditCard) {
             let payment = CardPayment(last4: text.creditCardLast4(), money: moved[0].money)
-            return .init(.cardPayment(payment), needsReview: moved.count > 1)
+            return .init(.cardPayment(payment), needsReview: !hasOneAmount)
         }
 
         let spentAt = text.first(Vocabulary.spent)?.location
@@ -151,17 +153,17 @@ public struct RuleReader: Sendable {
         if isSigned, let signed = moved.first(where: { $0.sign != nil }) {
             amount = signed
             direction = signed.sign == "+" ? .received : .spent
-            isSure = moved.filter { $0.sign != nil }.count == 1
+            isSure = moved.allSatisfy { $0.sign == nil || ($0.sign == signed.sign && $0.money == signed.money) }
         } else if spentAt != nil || receivedAt != nil {
             direction = (receivedAt ?? .max) < (spentAt ?? .max) ? .received : .spent
-            isSure = moved.count == 1 && (spentAt == nil || receivedAt == nil)
+            isSure = hasOneAmount && (spentAt == nil || receivedAt == nil)
                 && (namesAccount || merchant != nil || text.has(Vocabulary.user) || text.has(Vocabulary.completed))
         } else if text.has(Vocabulary.generic), text.has(Vocabulary.toUser) {
             direction = .received
             isSure = false
         } else if text.has(Vocabulary.generic), merchant != nil || namesAccount {
             direction = .spent
-            isSure = moved.count == 1 && merchant != nil && namesAccount
+            isSure = hasOneAmount && merchant != nil && namesAccount
         } else {
             return .init(.unclear)
         }
