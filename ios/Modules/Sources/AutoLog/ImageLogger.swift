@@ -85,7 +85,9 @@ public struct ImageLogger: Sendable {
 
     private func record(_ payment: ImagePayment, source: TransactionSource, now: Date, _ db: Database) throws -> TransactionRecord? {
         guard let money = payment.money else { return nil }
-        return TransactionRecord(kind: payment.direction == .received ? .income : .expense, money: money, occurredAt: payment.moment.date,
+        let kind: TransactionKind = payment.direction == .received ? .income : .expense
+        return TransactionRecord(kind: kind, money: money, occurredAt: payment.moment.date,
+                                 categoryId: try MerchantRules.category(for: payment.payee, kind: kind, db),
                                  paymentMethodId: try CardStore.paymentMethod(last4: payment.last4, db)?.id, merchant: payment.payee,
                                  note: payment.note, source: source, cardLast4: payment.last4, now: now)
     }

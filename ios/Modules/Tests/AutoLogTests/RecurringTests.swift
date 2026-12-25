@@ -148,11 +148,12 @@ private let rentReport = "TK xxx7788 GD: -5,000,000VND. SD: 1,000,000VND. ND: CH
         #expect(try await phone.total() == 10_000_000)
     }
 
-    @Test func typedAsTextFirstThenTheBankReportsIt() async throws {
+    @Test(arguments: [TransactionSource.text, .voice, .screenshot, .receipt])
+    func loggedAnotherWayFirstThenTheBankReportsIt(source: TransactionSource) async throws {
         let phone = try Phone()
         _ = try await phone.item()
         let entry = TransactionRecord(money: Money(minor: 5_000_000, currency: .vnd), occurredAt: Phone.now,
-                                      note: "tiền nhà", source: .text, now: Phone.now)
+                                      note: "tiền nhà", source: source, now: Phone.now)
         try await phone.store.add([entry])
         #expect(try await phone.settled().first?.next == day("2027-02-05"))
         try await phone.notify(rentReport, app: bank, after: 86_400)

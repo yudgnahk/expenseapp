@@ -96,6 +96,18 @@ import Testing
         #expect(try await matches(payment(45_000, "Xang Dau Mau", minutesAgo: 90)) == [.new])
     }
 
+    @Test func theCategoryRememberedForTheShopIsUsed() async throws {
+        guard case .logged(let first) = try await run(payment()) else { Issue.record("not logged"); return }
+        #expect(first.categoryId == nil)
+        let food = try #require(try await phone.store.categories().first { $0.systemKey == "food" })
+        let draft = try #require(TransactionDraft(first))
+        var edited = draft
+        edited.categoryId = food.id
+        try await phone.store.edit(first.id, from: draft, to: edited, rememberCategory: true)
+        guard case .logged(let next) = try await run(payment(55_000)) else { Issue.record("not logged"); return }
+        #expect(next.categoryId == food.id)
+    }
+
     @Test func picksAreSavedWithTheirSource() async throws {
         let saved = try await images.save([payment(), payment(55_000, id: 1)], isReceipt: true, now: Phone.now)
         #expect(saved == 2)

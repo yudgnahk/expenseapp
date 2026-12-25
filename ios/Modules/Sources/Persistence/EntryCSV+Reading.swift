@@ -108,8 +108,11 @@ extension EntryCSV {
         return written.components(order).flatMap(calendar(zone).date(from:))
     }
 
+    /// More than the keypad takes (12 digits and 2 decimals). Totals of such figures would overflow, at every launch.
+    private static let largestMinor: Int64 = 100_000_000_000_000
+
     /// "35.000", "35,000" and "35000" dong; "12.50", "12,5" and "1,234.50" dollars.
-    /// Nil for zero, for a minus sign, and for "1.234" dollars, which could be either.
+    /// Nil for zero, for a minus sign, for "1.234" dollars, which could be either, and for an absurdly large figure.
     static func minorUnits(_ text: String, _ currency: Currency) -> Int64? {
         let text = text.filter { !$0.isWhitespace }
         guard let first = text.first, first.isASCII, first.isNumber,
@@ -134,7 +137,7 @@ extension EntryCSV {
         while fraction.count > currency.exponent, fraction.last == "0" { fraction.removeLast() }
         guard fraction.count <= currency.exponent else { return nil }
         let padded = fraction + String(repeating: "0", count: currency.exponent - fraction.count)
-        guard let minor = Int64(groups.joined() + padded), minor > 0 else { return nil }
+        guard let minor = Int64(groups.joined() + padded), (1..<largestMinor).contains(minor) else { return nil }
         return minor
     }
 

@@ -18,13 +18,14 @@ struct LogSheet: View {
     }
 
     @Bindable var model: AppModel
-    /// Opened from Siri, Back Tap or Spotlight to speak: listens right away.
-    var startsWithVoice = false
+    /// Opened from Siri, Back Tap or Spotlight to speak: listens right away, unless another sheet held this one back.
+    var voiceAskedAt: Date?
     @Environment(\.dismiss) private var dismiss
     @State private var mode: Mode = .text
     @State private var photoLog = PhotoLog()
     @State private var text = ""
     @State private var voice = VoiceLog()
+    @State private var listensAtOnce = false
     @State private var needsReview = false
     @State private var draft = TransactionDraft(currency: .vnd)
     @State private var isTypingAmount = true
@@ -54,7 +55,7 @@ struct LogSheet: View {
                     }
                 case .voice:
                     if notSaved { Text(l: "common.notSaved").foregroundStyle(.red) }
-                    VoiceLogView(model: model, log: voice, startsAtOnce: startsWithVoice)
+                    VoiceLogView(model: model, log: voice, startsAtOnce: listensAtOnce)
                 case .photo:
                     PhotoLogView(model: model, log: photoLog) {
                         lastMode = .photo
@@ -68,7 +69,8 @@ struct LogSheet: View {
             .amountKeypad($draft.amount, isShown: mode == .manual && isTypingAmount) { isTypingAmount = false }
             .onAppear {
                 guard openedAt == nil else { return }
-                mode = startsWithVoice ? .voice : lastMode
+                listensAtOnce = voiceAskedAt.map { VoiceRequest.isFresh($0) } ?? false
+                mode = voiceAskedAt == nil ? lastMode : .voice
                 draft = model.newDraft()
                 openedAt = draft.occurredAt
                 takeLink()
@@ -77,7 +79,7 @@ struct LogSheet: View {
             .onChange(of: LinkInbox.shared.pending) { takeLink() }
             .onChange(of: ScanInbox.shared.scan?.id) { takeScan() }
             // A swipe down must not throw away what was typed; Cancel does.
-            .interactiveDismissDisabled(!text.isEmpty || !voice.text.isEmpty || draft.amount.money != nil || !photoLog.picks.isEmpty)
+            .interactiveDismissDisabled(!isUntouched)
             .navigationTitle(Text(l: "log.title"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -103,9 +105,15 @@ struct LogSheet: View {
         }
     }
 
+    /// Nothing typed, spoken or picked in any of the four ways: saving in one of them closes the sheet and drops the rest.
+    private var isUntouched: Bool {
+        text.isEmpty && draft.amount.money == nil && voice.text.isEmpty && voice.state == .idle
+            && photoLog.picks.isEmpty && !photoLog.isReading
+    }
+
     /// From a widget: straight to the keypad, with the category chosen. What was already typed here is kept.
     private func takeLink() {
-        guard let link = LinkInbox.shared.take(), text.isEmpty, draft.amount.money == nil else { return }
+        guard let link = LinkInbox.shared.take(), isUntouched else { return }
         // The empty sheet may have been open since yesterday. A date the user picked stays.
         if draft.occurredAt == openedAt {
             draft.occurredAt = Date()
@@ -118,9 +126,9 @@ struct LogSheet: View {
         draft.categoryId = category.id
     }
 
-    /// The screenshot shortcut found something that only the user can settle.
+    /// The screenshot shortcut found something that only the user can settle. In a sheet in use it waits until that closes.
     private func takeScan() {
-        if photoLog.takeWaitingScan() { mode = .photo }
+        if isUntouched, photoLog.takeWaitingScan() { mode = .photo }
     }
 
     private func save() {

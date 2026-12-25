@@ -6,7 +6,8 @@ public struct RootView: View {
     @Bindable var model: AppModel
     @State private var showingLog = false
     @State private var isReady = false
-    @State private var startsWithVoice = false
+    /// Set when the log sheet is opened to speak.
+    @State private var voiceAskedAt: Date?
     @Environment(\.scenePhase) private var scenePhase
     /// Debug builds pass developer tools (the week 1 spike lab); shown at the end of Settings.
     let developerMenu: AnyView?
@@ -45,10 +46,11 @@ public struct RootView: View {
             NavigationStack { SettingsView(model: model, developerMenu: developerMenu) }
                 .tabItem { Label { Text(l: "tab.settings") } icon: { Image(systemName: "gearshape") } }
         }
-        .sheet(isPresented: $showingLog) {
-            LogSheet(model: model, startsWithVoice: startsWithVoice)
+        // A scan that found the sheet in use waits until it closes.
+        .sheet(isPresented: $showingLog, onDismiss: openWhatWaits) {
+            LogSheet(model: model, voiceAskedAt: voiceAskedAt)
         }
-        .onChange(of: showingLog) { _, isShown in if !isShown { startsWithVoice = false } }
+        .onChange(of: showingLog) { _, isShown in if !isShown { voiceAskedAt = nil } }
         #if os(iOS)
         .fullScreenCover(isPresented: showingOnboarding, onDismiss: openWhatWaits) {
             OnboardingView(model: model)
@@ -82,10 +84,11 @@ public struct RootView: View {
             if hasVoice || hasScan { skipOnboarding() }
             return
         }
-        if hasVoice, VoiceRequest.shared.take(), !showingLog {
-            // An open log sheet stays as it is.
-            (startsWithVoice, showingLog) = (true, true)
-        } else if hasScan || LinkInbox.shared.pending != nil {
+        if hasVoice, let askedAt = VoiceRequest.shared.take(), !showingLog {
+            // An open log sheet stays as it is. A widget tapped before this must not take the new one over.
+            LinkInbox.shared.pending = nil
+            (voiceAskedAt, showingLog) = (askedAt, true)
+        } else if hasScan || LinkInbox.shared.hasFresh() {
             // The form takes either from its inbox.
             showingLog = true
         }

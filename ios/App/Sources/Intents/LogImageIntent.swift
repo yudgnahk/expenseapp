@@ -33,7 +33,9 @@ struct LogImageIntent: AppIntent {
     }
 
     private func log() async throws -> String {
-        guard let reading = try? await TextScanner.read(image.data) else { return String(localized: "intent.logImage.unreadable") }
+        guard let reading = try? await TextScanner.read(image.data, defaultCurrency: AppPreferences.primaryCurrency) else {
+            return String(localized: "intent.logImage.unreadable")
+        }
         let database = try AppDatabase.makeShared(appGroupID: AppConfig.appGroupID)
         switch try await ImageLogger(database: database).logIfClear(reading) {
         case .logged(let record):

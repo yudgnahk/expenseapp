@@ -32,10 +32,10 @@ public actor WidgetUpdater {
 }
 
 /// Settings kept between launches, and needed where there is no `AppModel`.
-enum AppPreferences {
+public enum AppPreferences {
     private static let currencyKey = "settings.primaryCurrency", onboardingKey = "settings.hasCompletedOnboarding"
 
-    static var primaryCurrency: Currency {
+    public internal(set) static var primaryCurrency: Currency {
         get { UserDefaults.standard.string(forKey: currencyKey).flatMap(Currency.init(code:)) ?? .vnd }
         set { UserDefaults.standard.set(newValue.code, forKey: currencyKey) }
     }

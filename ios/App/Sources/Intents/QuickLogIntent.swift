@@ -19,8 +19,7 @@ struct QuickLogIntent: AppIntent {
     var text: String
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        // TODO(week 6): read the primary currency from settings.
-        guard let items = SpokenTextParser.parse(text, defaultCurrency: .vnd) else {
+        guard let items = SpokenTextParser.parse(text, defaultCurrency: AppPreferences.primaryCurrency) else {
             throw $text.needsValueError("intent.quickLog.unclear")
         }
         let database = try AppDatabase.makeShared(appGroupID: AppConfig.appGroupID)

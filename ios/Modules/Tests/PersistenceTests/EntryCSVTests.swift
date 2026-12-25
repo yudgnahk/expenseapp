@@ -264,7 +264,7 @@ import Testing
         ("1,234,567", "USD", 123_456_700), ("0.07", "NZD", 7), ("12", "USD", 1_200),
         ("1.234", "USD", nil), ("35.5", "VND", nil), ("0.500", "VND", nil), ("1.23.456", "VND", nil), ("12.505", "USD", nil),
         ("1.5E+11", "VND", nil), ("0", "VND", nil), ("-5", "VND", nil), ("", "VND", nil), (",5", "USD", nil), ("5,", "USD", nil),
-        ("99999999999999999999", "VND", nil), ("1,234.567,8", "USD", nil), ("٣", "VND", nil),
+        ("99999999999999999999", "VND", nil), ("999999999999.99", "USD", 99_999_999_999_999), ("9000000000000000000", "VND", nil), ("1,234.567,8", "USD", nil), ("٣", "VND", nil),
     ] as [(String, String, Int64?)])
     func readsAmounts(text: String, code: String, minor: Int64?) throws {
         #expect(EntryCSV.minorUnits(text, try #require(Currency(code: code))) == minor)

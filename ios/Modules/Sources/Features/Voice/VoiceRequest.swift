@@ -15,9 +15,12 @@ public final class VoiceRequest {
         isWaiting = true
     }
 
-    /// True once per request. An old one no longer starts the microphone.
-    func take() -> Bool {
+    /// When it was asked, once per request.
+    func take() -> Date? {
         defer { isWaiting = false }
-        return isWaiting && -askedAt.timeIntervalSinceNow < 60
+        return isWaiting && Self.isFresh(askedAt) ? askedAt : nil
     }
+
+    /// An old request no longer starts the microphone.
+    static func isFresh(_ askedAt: Date) -> Bool { -askedAt.timeIntervalSinceNow < 60 }
 }

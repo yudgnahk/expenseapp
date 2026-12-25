@@ -1588,13 +1588,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If your spreadsheet shows everything in one column, choose another separator and export again. The file holds entries with their categories, wallets and currencies. It does not hold photos, card reminders, saved notifications or the categories remembered for shops."
+            "value": "If your spreadsheet shows everything in one column, choose another separator and export again. The file holds entries with their categories, wallets and currencies. It does not hold budgets, recurring costs, photos, card reminders, saved notifications or the categories remembered for shops."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu bảng tính dồn hết vào một cột, hãy chọn dấu ngăn khác rồi xuất lại. File có các khoản kèm danh mục, ví và loại tiền. File không có ảnh, nhắc hạn thẻ, thông báo đã lưu và danh mục đã nhớ cho từng cửa hàng."
+            "value": "Nếu bảng tính dồn hết vào một cột, hãy chọn dấu ngăn khác rồi xuất lại. File có các khoản kèm danh mục, ví và loại tiền. File không có ngân sách, khoản định kỳ, ảnh, nhắc hạn thẻ, thông báo đã lưu và danh mục đã nhớ cho từng cửa hàng."
           }
         }
       }
