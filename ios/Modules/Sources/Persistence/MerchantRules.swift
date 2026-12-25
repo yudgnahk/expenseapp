@@ -71,7 +71,7 @@ public enum MerchantRules {
             .fetchCount(db) > 0
     }
 
-    private static func fold(_ text: String) -> String {
+    static func fold(_ text: String) -> String {
         text.lowercased().replacingOccurrences(of: "đ", with: "d")
             .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
     }

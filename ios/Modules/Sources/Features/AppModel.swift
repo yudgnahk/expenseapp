@@ -1,4 +1,5 @@
 import APIClient
+import AppLock
 import AutoLog
 import Core
 import Foundation
@@ -11,7 +12,7 @@ import Persistence
 @Observable
 public final class AppModel {
     public private(set) var recent: [TransactionRecord] = []
-    public private(set) var categories: [CategoryRecord] = []
+    public internal(set) var categories: [CategoryRecord] = []
     /// The user's wallets, cards and accounts.
     public internal(set) var paymentMethods: [PaymentMethodRecord] = []
     public private(set) var monthTotals: [String: Int64] = [:]
@@ -28,16 +29,19 @@ public final class AppModel {
     /// Nil in previews: no auto-logging and no reminders.
     @ObservationIgnored let autoLogger: AutoLogger?
     @ObservationIgnored let shortcutLinks: ShortcutLinks
+    @ObservationIgnored let lock: AppLock
     @ObservationIgnored var autoLogObservations: [Task<Void, Never>] = []
     @ObservationIgnored let store: TransactionStore
     @ObservationIgnored let api: APIClient?
     @ObservationIgnored private var observation: Task<Void, Never>?
 
-    public init(store: TransactionStore, api: APIClient?, autoLogger: AutoLogger? = nil, shortcutLinks: ShortcutLinks = ShortcutLinks()) {
+    public init(store: TransactionStore, api: APIClient?, autoLogger: AutoLogger? = nil, shortcutLinks: ShortcutLinks = ShortcutLinks(),
+                lock: AppLock = .standard()) {
         self.store = store
         self.api = api
         self.autoLogger = autoLogger
         self.shortcutLinks = shortcutLinks
+        self.lock = lock
     }
 
     /// Starts live updates of the recent list. Call once from the root view's `.task`.
