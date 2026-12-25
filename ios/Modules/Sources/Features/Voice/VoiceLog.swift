@@ -23,7 +23,8 @@ final class VoiceLog {
 
     @ObservationIgnored private var starting: Task<Void, Never>?
     @ObservationIgnored private var timeLimit: Task<Void, Never>?
-    @ObservationIgnored private var stopListening: (@MainActor (_ keepLastWords: Bool) async -> Void)?
+    @ObservationIgnored private var stopListening: (@MainActor () async -> Void)?
+    @ObservationIgnored private var isMicrophoneOn: (@MainActor () -> Bool)?
 
     /// Nil while something is unclear.
     func items(in currency: Currency) -> [SpokenTextParser.Item]? {
@@ -40,18 +41,21 @@ final class VoiceLog {
         (state, problem, text) = (.preparing, nil, "")
         starting = Task {
             let listener = SpeechListener()
-            stopListening = { keep in if keep { await listener.stop() } else { await listener.cancel() } }
+            stopListening = { await listener.stop() }
+            isMicrophoneOn = { listener.isListening }
             do {
-                try await listener.start(language) { [weak self] in self?.text = $0 }
+                try await listener.start(language, onText: { [weak self] in self?.text = $0 },
+                                         onFailure: { [weak self] in self?.failed() })
                 try Task.checkCancellation()
                 state = .listening
                 timeLimit = Task { [weak self] in
                     try? await Task.sleep(for: Self.longest)
-                    if !Task.isCancelled { await self?.stop() }
+                    // Not in this task: stopping cancels it.
+                    if !Task.isCancelled { Task { await self?.stop() } }
                 }
             } catch {
                 await listener.cancel()
-                stopListening = nil
+                (stopListening, isMicrophoneOn) = (nil, nil)
                 state = .idle
                 if !Task.isCancelled { problem = Self.problem(error) }
             }
@@ -68,10 +72,21 @@ final class VoiceLog {
         case .listening:
             state = .finishing
             timeLimit?.cancel()
-            await stopListening?(true)
-            stopListening = nil
+            await stopListening?()
+            (stopListening, isMicrophoneOn) = (nil, nil)
             state = .idle
         }
+    }
+
+    /// Changing headphones or a call can stop the microphone; keep what was said until then.
+    func checkMicrophone() {
+        if state == .listening, isMicrophoneOn?() == false { Task { await stop() } }
+    }
+
+    private func failed() {
+        guard state == .listening else { return }
+        problem = .failed
+        Task { await stop() }
     }
 
     @available(iOS 26, macOS 26, *)

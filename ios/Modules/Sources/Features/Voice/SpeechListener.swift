@@ -13,10 +13,14 @@ final class SpeechListener {
     private let engine = AVAudioEngine()
     private var analyzer: SpeechAnalyzer?
     private var audio: AsyncStream<AnalyzerInput>.Continuation?
-    private var reading: Task<Void, any Error>?
+    private var reading: Task<Void, Never>?
+
+    /// False when the system stopped it, such as after a change of headphones.
+    var isListening: Bool { engine.isRunning }
 
     /// Returns once it is listening. `onText` gets everything said so far, each time it changes.
-    func start(_ language: Locale, onText: @escaping @MainActor (String) -> Void) async throws {
+    func start(_ language: Locale, onText: @escaping @MainActor (String) -> Void,
+               onFailure: @escaping @MainActor () -> Void) async throws {
         guard await AVAudioApplication.requestRecordPermission(), await Self.requestSpeechPermission() else {
             throw Failure.noMicrophone
         }
@@ -35,10 +39,14 @@ final class SpeechListener {
         (self.analyzer, self.audio) = (analyzer, audio)
         reading = Task {
             var settled = ""
-            for try await result in transcriber.results {
-                let text = String(result.text.characters)
-                if result.isFinal { settled += text }
-                onText(result.isFinal ? settled : settled + text)
+            do {
+                for try await result in transcriber.results {
+                    let text = String(result.text.characters)
+                    if result.isFinal { settled += text }
+                    onText(result.isFinal ? settled : settled + text)
+                }
+            } catch {
+                if !Task.isCancelled { onFailure() }
             }
         }
         try await analyzer.start(inputSequence: input)
@@ -58,8 +66,13 @@ final class SpeechListener {
     /// Returns when the last words are in.
     func stop() async {
         closeMicrophone()
-        try? await analyzer?.finalizeAndFinishThroughEndOfInput()
-        try? await reading?.value
+        do {
+            try await analyzer?.finalizeAndFinishThroughEndOfInput()
+        } catch {
+            await analyzer?.cancelAndFinishNow()
+            reading?.cancel()
+        }
+        await reading?.value
         reading = nil
         analyzer = nil
     }

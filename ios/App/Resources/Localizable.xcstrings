@@ -330,13 +330,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I didn't get the amount. Say it like: coffee 35 thousand dong."
+            "value": "I need both what it was for and how much. Say it like: coffee 35 thousand dong."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mình chưa rõ số tiền. Bạn nói lại nhé, ví dụ: cà phê ba mươi lăm nghìn."
+            "value": "Mình chưa rõ chi cho việc gì hoặc bao nhiêu tiền. Bạn nói lại cả câu nhé, ví dụ: cà phê ba mươi lăm nghìn."
           }
         }
       }

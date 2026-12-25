@@ -24,7 +24,11 @@ struct QuickLogIntent: AppIntent {
         }
         let database = try AppDatabase.makeShared(appGroupID: AppConfig.appGroupID)
         try await TransactionStore(database: database).add(items.map { TransactionRecord($0) })
-        let saved = items.map { "\($0.description) \($0.money.formatted())" }.formatted(.list(type: .and))
+        let saved = items.map { item in
+            let entry = "\(item.description) \(item.money.formatted())"
+            guard item.daysAgo > 0, let day = Calendar.current.date(byAdding: .day, value: -item.daysAgo, to: Date()) else { return entry }
+            return entry + " (\(day.formatted(.dateTime.day().month())))"
+        }.formatted(.list(type: .and))
         return .result(dialog: "intent.quickLog.saved \(saved)")
     }
 }

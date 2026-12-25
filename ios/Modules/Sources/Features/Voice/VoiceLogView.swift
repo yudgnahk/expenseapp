@@ -9,6 +9,7 @@ struct VoiceLogView: View {
     @Bindable var log: VoiceLog
     var startsAtOnce = false
     @AppStorage("voice.language") private var language = VoiceLogView.defaultLanguage
+    @FocusState private var isEditing: Bool
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.openURL) private var openURL
@@ -35,10 +36,13 @@ struct VoiceLogView: View {
             }
             #if os(iOS)
             // A phone call takes the microphone.
-            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification).receive(on: RunLoop.main)) { _ in
                 if log.state == .listening { Task { await log.stop() } }
             }
             #endif
+            .onReceive(NotificationCenter.default.publisher(for: .AVAudioEngineConfigurationChange).receive(on: RunLoop.main)) { _ in
+                log.checkMicrophone()
+            }
             if let problem = log.problem { problemRow(problem) }
             Picker(selection: $language) {
                 Text(verbatim: "Tiếng Việt").tag("vi-VN")
@@ -51,10 +55,11 @@ struct VoiceLogView: View {
             Text(l: "voice.privacy")
         }
 
-        if !log.text.isEmpty {
+        if !log.text.isEmpty || isEditing {
             Section {
                 TextField(text: $log.text, axis: .vertical) { Text(l: "voice.heard") }
                     .lineLimit(1...6)
+                    .focused($isEditing)
                     .disabled(log.state != .idle)
             } header: {
                 Text(l: "voice.heard")

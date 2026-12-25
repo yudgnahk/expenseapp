@@ -48,8 +48,18 @@ public struct RootView: View {
 
     /// The microphone works only once the app is on screen. An open log sheet stays as it is.
     private func openVoiceIfAsked() {
-        guard scenePhase == .active, model.hasCompletedOnboarding, VoiceRequest.shared.take(), !showingLog else { return }
-        (startsWithVoice, showingLog) = (true, true)
+        guard scenePhase == .active, VoiceRequest.shared.isWaiting else { return }
+        if !model.hasCompletedOnboarding {
+            // They set up a shortcut, so they know the app. The sheet can only open once the welcome screen has closed;
+            // when that never appeared, nothing tells us, so look again a moment later.
+            model.hasCompletedOnboarding = true
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                openVoiceIfAsked()
+            }
+        } else if VoiceRequest.shared.take(), !showingLog {
+            (startsWithVoice, showingLog) = (true, true)
+        }
     }
 }
 

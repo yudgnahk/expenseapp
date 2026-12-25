@@ -3390,13 +3390,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The amount or what it was for is not clear. Correct the text above or say it again, one amount for each thing."
+            "value": "The amount or what it was for is not clear. Correct the text above or say it again, one amount for each thing. Only spending can be logged by voice."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa rõ số tiền hoặc chi cho việc gì. Bạn sửa câu ở trên hoặc nói lại, mỗi khoản một số tiền."
+            "value": "Chưa rõ số tiền hoặc chi cho việc gì. Bạn sửa câu ở trên hoặc nói lại, mỗi khoản một số tiền. Màn này chỉ ghi khoản chi."
           }
         }
       }

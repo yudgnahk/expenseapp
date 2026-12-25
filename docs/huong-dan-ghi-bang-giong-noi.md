@@ -9,9 +9,10 @@ Tên menu theo iOS tiếng Việt; máy của bạn có thể ghi khác một ch
 - **Nói với Siri:** Siri hỏi bạn chi gì, bạn trả lời, app lưu luôn và Siri đọc lại khoản vừa ghi. Không phải mở app.
 - **Spotlight và Chạm vào mặt sau:** mở thẳng màn nói, app nghe ngay.
 
-Nói được nhiều khoản một lần: "cà phê ba mươi lăm nghìn, bún bò năm mươi nghìn". Nói được "hôm qua", "hôm kia".
+Nói được nhiều khoản một lần: "cà phê ba mươi lăm nghìn, bún bò năm mươi nghìn". Nói được "hôm qua", "hôm kia"; "hôm qua" ở đầu câu tính cho cả câu.
 Hiểu "ba mươi lăm nghìn", "ba lăm nghìn", "một triệu hai", "năm triệu rưỡi", "35k".
 Câu có thể hiểu nhiều cách, ví dụ "ba hai nghìn", thì app không đoán: màn nói báo chưa rõ, Siri hỏi lại.
+Tiền vào như "nhận lương mười triệu" thì app không ghi thành khoản chi; bạn nhập tay.
 
 ## Giọng nói đi đâu
 
@@ -43,10 +44,10 @@ Muốn báo lỗi thì ghi lại: câu đã nói, câu app nghe được, số a
 1. **Màn nói.** Bấm **Ghi**, chọn **Giọng nói**, cho phép micro và nhận dạng giọng nói, nói "cà phê ba mươi lăm nghìn", bấm dừng.
    Đúng khi: hiện "cà phê" và 35.000 ₫. Bấm **Ghi**, khoản đó có trong Tổng quan.
 2. **Chế độ máy bay.** Bật lên rồi làm lại bước 1 với "ăn trưa một trăm hai mươi nghìn". Đúng khi: vẫn nhận được, vì không cần mạng.
-3. **Hai khoản một câu:** "bún bò năm mươi nghìn, hôm qua đổ xăng một trăm nghìn". Đúng khi: hiện hai dòng, dòng sau có ngày hôm qua.
+3. **Hai khoản một câu:** "hôm qua bún bò năm mươi nghìn, grab ba mươi nghìn". Đúng khi: hiện hai dòng, cả hai có ngày hôm qua.
 4. **Siri.** Làm phần "Nói với Siri" ở trên. Đúng khi: Siri đọc lại "cà phê 35.000 ₫" và app có khoản đó.
 5. **Siri khi khoá máy.** Khoá máy rồi làm lại bước 4 với một khoản khác.
-6. **Chạm vào mặt sau.** Đúng khi: app mở thẳng màn nói và đang nghe.
+6. **Chạm vào mặt sau.** Thử cả khi app đang tắt hẳn. Đúng khi: app mở màn nói và đang nghe.
 
 Bước 1, 2 và 4 quan trọng nhất. Xong thì xoá các khoản thử.
 
