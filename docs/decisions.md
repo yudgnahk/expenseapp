@@ -20,11 +20,12 @@ What was decided, when, and why. Add a line when a decision changes; don't rewri
 | 2026-12-23 | Notification text stays on the phone for 30 days; one-time codes are never stored | Lets the user recover something left out by mistake. |
 | 2026-12-25 | Setup is a guided flow in the app: Apple Pay first, then bank notifications, each ending with one test run. One shortcut serves all banks; the app works out bank, card and category | Owner asked for step-by-step instructions. iOS makes the user add, switch on and allow by hand, so the flow cuts everything else. |
 | 2026-12-25 | A run with every box empty is a connection test and logs nothing; an Apple Pay run without an amount asks the user | Nothing is dropped silently. |
+| 2026-12-25 | A merged entry shows the shop as Apple Pay writes it, and no longer asks for a review when Apple Pay and the bank agree on the amount | The bank may name the payment processor and drop the spaces ("PAYOO*TIEMHOAMAI_0418"). Undoing the merge gives the bank's name back. |
 
 ## Open risks
 
 - Whether reading bank notifications on iOS 27 works without asking the user again each time. Test on a real iPhone in week 1.
-- Only the HSBC statement layout was seen, in the bank app's message list. Real push texts may differ for every bank.
+- Two layouts were seen: the HSBC statement, in the bank app's message list, and a Techcombank card purchase, on the lock screen. Real push texts may differ for every other bank.
 - What text a String parameter receives from the whole Notification variable: not documented. The four separate boxes stay as the fallback.
 - Whether "Always Allow" sticks for a ready-made shortcut (one developer reported that it did not, iOS 18).
 - Whether a shared iCloud link keeps the automation and this app's action after someone else adds it. Test on two iPhones.
