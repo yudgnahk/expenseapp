@@ -2364,6 +2364,23 @@
         }
       }
     },
+    "lock.noPasscode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone has no passcode, so the app can't check it is you. Set one in the iPhone's Settings, then try again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone này chưa đặt mật mã nên ứng dụng không xác nhận được đúng là bạn. Hãy đặt mật mã trong Cài đặt của iPhone rồi thử lại."
+          }
+        }
+      }
+    },
     "lock.notSaved": {
       "extractionState": "manual",
       "localizations": {
@@ -2462,6 +2479,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Khóa ứng dụng"
+          }
+        }
+      }
+    },
+    "lock.turnOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the lock off"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt khóa ứng dụng"
           }
         }
       }

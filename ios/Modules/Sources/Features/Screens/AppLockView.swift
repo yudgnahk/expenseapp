@@ -69,7 +69,9 @@ struct PINSheet: View {
                         message = lock.check(pin: pin).message
                         if message == nil { confirmed() }
                     } extra: {
-                        ForgotPINButton { if await lock.confirmWithPasscode(reason: L("lock.reason.forgot")) { confirmed() } }
+                        ForgotPINButton(lock: lock, message: $message) {
+                            if await lock.confirmWithPasscode(reason: L("lock.reason.forgot")) { confirmed() }
+                        }
                     }
                 }
             }

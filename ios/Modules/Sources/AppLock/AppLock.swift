@@ -14,6 +14,8 @@ public enum Biometry: Sendable { case none, faceID, touchID }
 /// iOS's own checks that the phone's owner is here.
 public protocol OwnerCheck: Sendable {
     var biometry: Biometry { get }
+    /// False when the iPhone has no passcode.
+    var hasPasscode: Bool { get }
     func confirmWithBiometrics(reason: String) async -> Bool
     /// Asks for the iPhone's passcode (iOS may try Face ID first).
     func confirmWithPasscode(reason: String) async -> Bool
@@ -58,6 +60,8 @@ public final class AppLock {
     /// The lock screen, or a plain cover, is over everything.
     public var hidesApp: Bool { isLocked || isCovered }
     public var biometry: Biometry { owner.biometry }
+    /// Without an iPhone passcode there is no way to prove who forgot the PIN.
+    public var canReset: Bool { owner.hasPasscode }
 
     @ObservationIgnored private let secrets: any SecretStore
     @ObservationIgnored private let owner: any OwnerCheck
@@ -111,8 +115,9 @@ public final class AppLock {
 
     /// "Forgot PIN": the iPhone's passcode allows a new one.
     public func startReset(reason: String) async -> Bool {
-        let asked = visit
-        guard isLocked, await owner.confirmWithPasscode(reason: reason), asked == visit, isLocked else { return false }
+        // Counts even if the app went to the background meanwhile: iOS may do that itself for its passcode screen,
+        // and then the owner could never get in.
+        guard isLocked, await owner.confirmWithPasscode(reason: reason), isLocked else { return false }
         isResettingPIN = true
         return true
     }
@@ -120,6 +125,13 @@ public final class AppLock {
     public func finishReset(pin: String) throws {
         guard isResettingPIN else { return }
         try save(pin: pin)
+        open()
+    }
+
+    /// The way out when the owner proved themselves but the Keychain won't keep a new PIN.
+    public func turnOffInstead() {
+        guard isResettingPIN else { return }
+        turnOff()
         open()
     }
 

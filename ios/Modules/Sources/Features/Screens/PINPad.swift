@@ -83,10 +83,13 @@ struct PINPad<Extra: View>: View {
 
 /// Asks for a new PIN twice.
 struct NewPINPad: View {
+    /// Offered once saving has failed.
+    var onTurnOff: (() -> Void)?
     /// Throws when the PIN could not be saved.
     let onDone: (String) throws -> Void
     @State private var first: String?
     @State private var message: String?
+    @State private var hasFailed = false
 
     var body: some View {
         PINPad(title: first == nil ? "lock.new" : "lock.repeat", message: message) { pin in
@@ -100,9 +103,16 @@ struct NewPINPad: View {
                 message = L("lock.mismatch")
                 return
             }
-            do { try onDone(pin) } catch { message = L("lock.notSaved") }
+            do {
+                try onDone(pin)
+            } catch {
+                message = L("lock.notSaved")
+                hasFailed = true
+            }
         } extra: {
-            EmptyView()
+            if hasFailed, let onTurnOff {
+                Button(action: onTurnOff) { Text(l: "lock.turnOff") }.font(.subheadline)
+            }
         }
     }
 }

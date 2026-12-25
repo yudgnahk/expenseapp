@@ -16,6 +16,7 @@ import Testing
 
     private final class FakeOwner: OwnerCheck, @unchecked Sendable {
         var biometry = Biometry.faceID
+        var hasPasscode = true
         var passes = true
         var asked = 0
         /// Runs while the question is on screen.
@@ -173,8 +174,31 @@ import Testing
         owner.meanwhile = { lock.leave() }
         await lock.unlockWithBiometrics(reason: "")
         #expect(lock.isLocked)
-        #expect(await lock.startReset(reason: "") == false)
-        #expect(!lock.isResettingPIN)
+    }
+
+    @Test func thePasscodeScreenMaySendTheAppToTheBackground() async throws {
+        let lock = try await launchLocked()
+        owner.meanwhile = {
+            lock.leave()
+            lock.enter()
+        }
+        #expect(await lock.startReset(reason: ""))
+        #expect(lock.isLocked && lock.isResettingPIN)
+        try lock.finishReset(pin: "135790")
+        #expect(!lock.isLocked)
+    }
+
+    @Test func theOwnerCanTurnItOffWhenNoNewPINCanBeSaved() async throws {
+        let lock = try await launchLocked()
+        lock.turnOffInstead()
+        #expect(lock.isLocked && lock.isOn, "not without the passcode")
+        #expect(await lock.startReset(reason: ""))
+        keychain.isWritable = false
+        #expect(throws: FakeKeychain.Broken.self) { try lock.finishReset(pin: "135790") }
+        #expect(lock.isLocked)
+        lock.turnOffInstead()
+        #expect(!lock.hidesApp && lock.hasOpened && !lock.isOn && !lock.isResettingPIN)
+        #expect(!launch().isLocked)
     }
 
     @Test func aForgottenPINIsReplacedWithTheIPhonePasscode() async throws {

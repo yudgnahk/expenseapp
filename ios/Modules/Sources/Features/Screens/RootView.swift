@@ -18,12 +18,12 @@ public struct RootView: View {
     }
 
     public var body: some View {
-        Group {
+        ZStack {
             // Before the first unlock the screens are not made at all, so nothing can show for a moment.
             if model.lock.hasOpened { screens } else { Color.clear }
         }
         #if os(iOS)
-        .background(LockShield(lock: model.lock, isShown: model.lock.hidesApp))
+        .background(LockShield(lock: model.lock))
         #endif
     }
 

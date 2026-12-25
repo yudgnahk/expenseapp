@@ -68,6 +68,8 @@ struct DeviceOwner: OwnerCheck {
         }
     }
 
+    var hasPasscode: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
+
     func confirmWithBiometrics(reason: String) async -> Bool {
         let context = LAContext()
         // No "Enter Password" button: the app's own PIN pad is right behind.
